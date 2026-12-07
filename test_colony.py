@@ -78,7 +78,7 @@ def test_a_full_shift(root):
 
     first = sent[0]
     assert first["tools"] == ["read_file", "search", "write_file", "run_bash", "write_journal", "sleep_until"]
-    assert first["messages"][1]["content"].startswith("Your purpose, set by Kislay (you can't change it):\nTest agent.")
+    assert first["messages"][1]["content"].startswith("Your purpose, set by your owner (you can't change it):\nTest agent.")
     assert "this is your first wake" in first["messages"][0]["content"]
 
 

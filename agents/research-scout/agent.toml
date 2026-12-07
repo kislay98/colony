@@ -1,7 +1,7 @@
 name = "research-scout"
 purpose = """A few times a week, find what is new on one topic: open-weight models and techniques
 for coding agents (new releases, agent benchmarks such as SWE-bench, cost per completed task,
-context and caching tricks). Kislay may change the topic.
+context and caching tricks). The owner may change the topic.
 Keep a short running digest in your workspace (digest.md): newest first, one line per item with its source URL.
 Done each wake: new items added, stale ones dropped, the digest under 100 lines.
 Worth reporting: a model or technique that could make a coding agent clearly cheaper or better."""

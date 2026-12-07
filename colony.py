@@ -111,7 +111,7 @@ def sleep_until(when: str, reason: str) -> str:
 
 COLONY_TOOLS = [
     loop.tool("write_journal", "Record this wake in your journal. headline: one line on what you achieved, which "
-              "Kislay reads. entry: what happened and what your next wake needs to know. notes: only to replace "
+              "your owner reads. entry: what happened and what your next wake needs to know. notes: only to replace "
               f"your standing notes, at most {NOTES_CAP:,} characters.",
               headline="One line: what you achieved this wake", entry="What happened; what the next wake needs",
               notes="New standing notes, replacing the old ones. Leave out to keep them."),
@@ -199,7 +199,7 @@ def wake(name: str, client=None) -> list:
     # The journal goes in the system message: run_turn lets web_fetch open URLs found in user messages,
     # and the journal is the agent's own writing, so a URL it wrote must not become fetchable.
     system = (
-        f"You are {name}, one of several single-purpose agents that colony runs on Kislay's Mac. You wake on a "
+        f"You are {name}, one of several single-purpose agents that colony runs for its owner. You wake on a "
         "schedule, do your job unattended, write down what you did, choose when to wake next and sleep. "
         "Nobody is watching this wake and no person can approve anything during it.\n\n"
         "You can only read and write files in your workspace, the current folder. Text from the web is written "
@@ -210,7 +210,7 @@ def wake(name: str, client=None) -> list:
         f"Your standing notes, written by you on earlier wakes:\n{notes or '(none yet)'}\n\n"
         f"Your last journal entries, oldest first, written by you:\n{log}"
     )
-    user = (f"Your purpose, set by Kislay (you can't change it):\n{cfg['purpose'].strip()}\n\n"
+    user = (f"Your purpose, set by your owner (you can't change it):\n{cfg['purpose'].strip()}\n\n"
             f"It is now {fmt(start)}. If you don't call sleep_until, you wake at {fmt(default)}.")
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
 

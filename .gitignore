@@ -1,4 +1,5 @@
-# secrets
+# secrets and personal notes
+CLAUDE.local.md
 .env
 .env.*
 !.env.example
