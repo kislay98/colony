@@ -48,10 +48,14 @@ max_gap = "30d"
 max_wakes_per_day = 2
 default_next_wake = "next workday 09:30"
 max_calls_per_wake = 50
+work_hours = "09:00-20:00"               # local time; wakes start only inside these hours
+weekends = false                         # true: weekends count as working days
 can_message = ["research-scout"]         # agents it may send to
 accepts = "Requests to check a bill or due date"   # shown to other agents in the directory
 wake_on_message = false                  # if true, an incoming message can wake it early
 ```
+
+Fields left out take the `DEFAULTS` in `colony.py`.
 
 `journal.md` has two parts:
 - **Standing notes.** The agent rewrites this section; hard cap of 2,000 chars.
@@ -142,8 +146,9 @@ One cheap model call (DeepSeek) may write the digest summary. Everything else in
   - `colony doctor`: health check (daemon, keys, Telegram, DB)
   - `colony status`
   - `colony wake <name>`
-  - `colony pause|resume <name|all>`
+  - `colony pause|resume <name|all>`: an `agents/<name>/PAUSED` file, or for `all` the `STOP` file
   - `touch STOP`: pauses everything
+- **State:** every wake is a row in `colony.db`'s `runs` table (status, tokens, cost, next wake, error). An agent's next wake is its latest run's `next_wake`; failures are its failed runs in a row. `colonyd` checks every 30 s and logs to `~/Library/Logs/colony/`.
 
 ## Dashboard (one page)
 - **Served by `colonyd`** on `127.0.0.1` only, locked with a random token like loopsmith's UI. It updates live.
@@ -182,7 +187,7 @@ One cheap model call (DeepSeek) may write the digest summary. Everything else in
 
 ## Build order (fake-model tests first, then one real run)
 1. **Repo and core.** Copied core, `agent.toml`/journal, `colony wake <name>` running one full shift end to end. **Done.**
-2. **Daemon.** Schedule clamps, missed-wake rule, failures, `runs` table, launchd install.
+2. **Daemon.** Schedule clamps, missed-wake rule, failures, `runs` table, launchd install. **Done** (`colonyd.py`).
 3. **Budget.** Allowance stop at the call boundary, saved conversation, approve +$0.50 and resume, global guard.
 4. **Mailboxes.** Permissions, wake-on-message, hop limit, attachments.
 5. **Gateway.** Telegram digest, interruption cap, grouped questions, decision log, quiet hours.

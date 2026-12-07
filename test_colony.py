@@ -1,24 +1,28 @@
-"""Fake-model tests for one colony shift: no API calls, no cost.
+"""Fake-model tests for colony's shifts and colonyd's scheduling: no API calls, no cost.
 
     python3 -m pytest
 """
 
 import json
+import subprocess
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace as NS
 
 import pytest
 
 import colony
+import colonyd
 from colony import IST, loop, parse_when
 
 AGENT_TOML = """name = "{name}"
 purpose = "Test agent."
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "write_file", "search", "run_bash"]
-default_next_wake = "next workday 09:30"
 max_calls_per_wake = 10
+weekends = true
+max_wakes_per_day = 5
 """
+NOW = datetime(2026, 12, 7, 10, 0, tzinfo=IST)  # a Monday, inside working hours, off-peak
 
 
 def fake_client(*turns, gate="SANDBOX\nfine"):
@@ -46,6 +50,17 @@ def results(messages):
     return [m["content"] for m in messages if m["role"] == "tool"]
 
 
+def add_run(name, status="ok", next_wake=None, started=NOW, pid=None):
+    return colony.db().execute(
+        "INSERT INTO runs (agent, pid, status, started_at, next_wake) VALUES (?, ?, ?, ?, ?)",
+        (name, pid, status, colony.iso(started), next_wake and colony.iso(next_wake))).lastrowid
+
+
+def add_agent(root, name):
+    (root / "agents" / name).mkdir(parents=True)
+    (root / "agents" / name / "agent.toml").write_text(AGENT_TOML.format(name=name))
+
+
 @pytest.fixture
 def root(tmp_path, monkeypatch):
     """A colony with agents a and b. b's journal holds a secret that a must not see."""
@@ -53,28 +68,62 @@ def root(tmp_path, monkeypatch):
     monkeypatch.setattr(colony, "ROOT", str(root))
     monkeypatch.setattr(loop, "print", lambda *_: None, raising=False)
     for name in ("a", "b"):
-        (root / "agents" / name).mkdir(parents=True)
-        (root / "agents" / name / "agent.toml").write_text(AGENT_TOML.format(name=name))
+        add_agent(root, name)
     (root / "agents/b/journal.md").write_text("# Standing notes\n\nb's secret\n\n# Log\n")
     return root
 
 
+@pytest.fixture
+def dead_pid():
+    p = subprocess.Popen(["true"])
+    p.wait()
+    return p.pid
+
+
+class FakeProc:
+    def __init__(self, pid):
+        self.pid, self.returncode = pid, None
+
+    def poll(self):
+        return self.returncode
+
+
+@pytest.fixture
+def daemon(root, monkeypatch):
+    """colonyd with spawn faked. Returns the names of the agents it started, in order."""
+    started = []
+
+    def spawn(name):
+        started.append(name)
+        return FakeProc(pid=200_000 + len(started))  # above macOS's highest pid, so never a live process
+
+    monkeypatch.setattr(colonyd, "children", {})
+    monkeypatch.setattr(colonyd, "complaints", {})
+    monkeypatch.setattr(colonyd, "log", lambda *_: None)
+    monkeypatch.setattr(colonyd, "spawn", spawn)
+    return started
+
+
+# ---------------------------------------------------------------- one shift
+
+
 def test_a_full_shift(root):
+    when = (datetime.now(IST) + timedelta(days=2)).replace(hour=12, minute=0, second=0, microsecond=0)
     client, sent = fake_client(
         [("write_file", {"path": "out.txt", "content": "hi"})],
         [("write_journal", {"headline": "Wrote out.txt", "entry": "Made the file.", "notes": "Keep it short."}),
-         ("sleep_until", {"when": "6h", "reason": "check again later"})],
+         ("sleep_until", {"when": when.strftime("%Y-%m-%d %H:%M"), "reason": "check again later"})],
         "Done.")
-    before = datetime.now(IST)
     colony.wake("a", client=client)
 
     assert (root / "agents/a/workspace/out.txt").read_text() == "hi"
     notes, entries = colony.read_journal(root / "agents/a/journal.md")
     assert notes == "Keep it short." and len(entries) == 1
     assert entries[0].startswith("## ") and ": Wrote out.txt\nMade the file.\n" in entries[0]
-    assert any(f"Next wake: {colony.fmt(before + timedelta(hours=6, minutes=m))} (check again later)" in entries[0]
-               for m in (0, 1))
+    assert f"Next wake: {colony.fmt(when)} (check again later)" in entries[0]
     assert "3 calls, 3,000 in (2,400 cached) / 300 out, $0.000" in entries[0]
+    run = colony.last_run("a")
+    assert (run["status"], run["calls"], run["next_wake"], run["error"]) == ("ok", 3, colony.iso(when), None)
 
     first = sent[0]
     assert first["tools"] == ["read_file", "search", "write_file", "run_bash", "write_journal", "sleep_until"]
@@ -82,12 +131,14 @@ def test_a_full_shift(root):
     assert "this is your first wake" in first["messages"][0]["content"]
 
 
-def test_a_wake_without_journal_or_sleep_gets_both_filled_in(root):
+def test_a_wake_without_journal_or_sleep_gets_both_filled_in_and_fails(root):
     colony.wake("a", client=fake_client("All done.")[0])
     _, [entry] = colony.read_journal(root / "agents/a/journal.md")
     default = parse_when("next workday 09:30", datetime.now(IST))
     assert ": No journal entry: the wake ended without write_journal\ncolony wrote this note" in entry
     assert f"Next wake: {colony.fmt(default)} (default_next_wake: the wake ended without sleep_until)" in entry
+    run = colony.last_run("a")
+    assert (run["status"], run["error"]) == ("failed", "missing write_journal and sleep_until")
 
 
 def test_an_api_error_still_ends_in_a_journal_note(root):
@@ -97,7 +148,14 @@ def test_an_api_error_still_ends_in_a_journal_note(root):
     colony.wake("a", client=NS(chat=NS(completions=NS(create=create))))
     _, [entry] = colony.read_journal(root / "agents/a/journal.md")
     assert ": No journal entry: RuntimeError: API down" in entry
-    assert colony.shift["error"] == "RuntimeError: API down"
+    assert colony.shift["error"] == "RuntimeError: API down" and colony.last_run("a")["status"] == "failed"
+
+
+def test_a_late_wake_is_told_how_late(root):
+    add_run("a", next_wake=datetime.now(IST) - timedelta(hours=3), started=datetime.now(IST) - timedelta(days=1))
+    client, sent = fake_client("Done.")
+    colony.wake("a", client=client)
+    assert "so it starts 3h 0m late" in sent[0]["messages"][1]["content"]
 
 
 def test_the_agent_sees_only_its_workspace(root):
@@ -159,33 +217,55 @@ def test_only_the_last_10_entries_load_and_agent_text_cant_fake_sections(root):
 
 
 def test_bad_agent_names_are_refused(root):
-    with pytest.raises(SystemExit):
+    with pytest.raises(ValueError, match="bad agent name"):
         colony.wake("../b", client=fake_client("x")[0])
 
 
-FRIDAY = datetime(2026, 12, 4, 10, 0, tzinfo=IST)
+# ---------------------------------------------------------------- when the next wake may be
 
 
 @pytest.mark.parametrize("when, expected", [
-    ("6h", datetime(2026, 12, 4, 16, 0, tzinfo=IST)),
-    ("in 90m", datetime(2026, 12, 4, 11, 30, tzinfo=IST)),
-    ("2d", datetime(2026, 12, 6, 10, 0, tzinfo=IST)),
-    ("next workday 09:30", datetime(2026, 12, 7, 9, 30, tzinfo=IST)),  # Friday -> Monday
+    ("6h", datetime(2026, 12, 7, 16, 0, tzinfo=IST)),
+    ("in 90m", datetime(2026, 12, 7, 11, 30, tzinfo=IST)),
+    ("2d", datetime(2026, 12, 9, 10, 0, tzinfo=IST)),
+    ("next workday 09:30", datetime(2026, 12, 8, 9, 30, tzinfo=IST)),
     ("2026-12-08 09:30", datetime(2026, 12, 8, 9, 30, tzinfo=IST)),
     ("2026-12-08T04:00Z", datetime(2026, 12, 8, 9, 30, tzinfo=IST)),
 ])
 def test_parse_when(when, expected):
-    assert parse_when(when, FRIDAY) == expected
+    assert parse_when(when, NOW) == expected
 
 
-def test_parse_when_refuses_what_it_cant_read():
+def test_parse_when_skips_the_weekend_and_refuses_what_it_cant_read():
+    assert parse_when("next workday 09:30", datetime(2026, 12, 4, 10, 0, tzinfo=IST)) == datetime(
+        2026, 12, 7, 9, 30, tzinfo=IST)  # Friday -> Monday
     with pytest.raises(ValueError, match="can't read"):
-        parse_when("whenever", FRIDAY)
+        parse_when("whenever", NOW)
 
 
-def test_sleep_until_refuses_the_past():
-    with pytest.raises(ValueError, match="already passed"):
-        colony.sleep_until("2020-01-01 09:00", "r")
+FLEX = colony.DEFAULTS | {"flexible": True, "min_gap": "20h", "max_gap": "7d"}
+
+
+@pytest.mark.parametrize("cfg, asked, expected", [
+    (FLEX, NOW + timedelta(hours=1), datetime(2026, 12, 8, 9, 0, tzinfo=IST)),  # min_gap, then opening time
+    (FLEX, datetime(2026, 12, 8, 17, 0, tzinfo=IST), datetime(2026, 12, 8, 17, 0, tzinfo=IST)),  # off-peak till 17:30
+    (FLEX, datetime(2026, 12, 8, 18, 0, tzinfo=IST), datetime(2026, 12, 9, 9, 0, tzinfo=IST)),  # peak, then closed
+    (FLEX | {"flexible": False}, datetime(2026, 12, 8, 18, 0, tzinfo=IST), datetime(2026, 12, 8, 18, 0, tzinfo=IST)),
+    (FLEX, datetime(2026, 12, 12, 10, 0, tzinfo=IST), datetime(2026, 12, 14, 9, 0, tzinfo=IST)),  # Saturday
+    (FLEX, datetime(2026, 12, 30, 10, 0, tzinfo=IST), datetime(2026, 12, 14, 10, 0, tzinfo=IST)),  # max_gap
+])
+def test_clamp(root, cfg, asked, expected):
+    assert colony.clamp("a", cfg, asked, NOW) == expected
+
+
+def test_clamp_keeps_to_max_wakes_per_day(root):
+    add_run("a", started=NOW)  # this wake
+    assert colony.clamp("a", colony.DEFAULTS, NOW + timedelta(hours=3), NOW) == datetime(2026, 12, 8, 9, 0, tzinfo=IST)
+
+
+def test_sleep_until_says_when_colony_moved_the_time(root):
+    colony.shift.update(name="a", cfg=colony.DEFAULTS, start=datetime.now(IST))
+    assert "colony moved it" in colony.sleep_until("1m", "soon")  # min_gap is 1h
 
 
 def test_cost_and_off_peak():
@@ -197,3 +277,90 @@ def test_cost_and_off_peak():
     assert colony.cost({"input": 1_000_000}, price, peak) == pytest.approx(0.30)
     assert colony.cost({"input": 1_000_000, "cached": 1_000_000}, price, peak) == pytest.approx(0.006)
     assert colony.cost({"output": 1_000_000}, price, peak + timedelta(hours=6)) == pytest.approx(0.60)
+
+
+# ---------------------------------------------------------------- colonyd
+
+
+def test_a_missed_wake_runs_once(root, daemon):
+    colony.set_paused("b", True)
+    add_run("a", next_wake=NOW - timedelta(days=3), started=NOW - timedelta(days=4))  # 3 days of missed slots
+    colonyd.tick(NOW)
+    colonyd.tick(NOW + timedelta(minutes=1))
+    assert daemon == ["a"]
+
+    proc = colonyd.children["a"][0]
+    add_run("a", next_wake=NOW + timedelta(days=1), pid=proc.pid)  # the wake recorded itself, then ended
+    proc.returncode = 0
+    colonyd.tick(NOW + timedelta(minutes=2))
+    assert daemon == ["a"] and "a" not in colonyd.children
+
+
+def test_never_more_than_two_awake(root, daemon):
+    add_agent(root, "c")
+    colonyd.tick(NOW)
+    colonyd.tick(NOW + timedelta(minutes=1))
+    assert daemon == ["a", "b"]
+
+
+def test_manual_wakes_count_toward_the_limit(root, daemon):
+    colony.start_run("a", NOW)  # `colony wake a` from a terminal, still running
+    add_agent(root, "c")
+    colonyd.tick(NOW)
+    assert daemon == ["b"]
+
+
+def test_start_run_refuses_a_third_wake_or_a_second_of_one_agent(root):
+    colony.start_run("a", NOW)
+    with pytest.raises(colony.Busy, match="a is already awake"):
+        colony.start_run("a", NOW)
+    colony.start_run("b", NOW)
+    with pytest.raises(colony.Busy, match="2 agents are already awake"):
+        colony.start_run("c", NOW)
+
+
+def test_stop_pauses_everything_and_pause_one_agent(root, daemon):
+    colony.set_paused("all", True)
+    colonyd.tick(NOW)
+    assert daemon == [] and (root / "STOP").exists()
+    colony.set_paused("all", False)
+    colony.set_paused("a", True)
+    colonyd.tick(NOW)
+    assert daemon == ["b"]
+
+
+def test_nothing_starts_outside_working_hours(root, daemon):
+    colonyd.tick(NOW.replace(hour=21))
+    colonyd.tick(NOW.replace(hour=8, minute=59))
+    assert daemon == []
+
+
+def test_three_failures_in_a_row_disable_an_agent(root, daemon):
+    for _ in range(3):
+        add_run("a", "failed", next_wake=NOW - timedelta(hours=1), started=NOW - timedelta(days=1))
+    colonyd.tick(NOW)
+    assert daemon == ["b"] and colony.failures("a") == 3
+    add_run("a", "ok", next_wake=NOW + timedelta(days=1))  # a manual wake that worked re-enables it
+    assert colony.failures("a") == 0
+
+
+def test_a_wake_whose_process_died_is_closed_with_a_note(root, daemon, dead_pid):
+    colony.set_paused("b", True)
+    run = add_run("a", "running", started=NOW - timedelta(hours=1), pid=dead_pid)
+    colonyd.tick(NOW)
+
+    row = colony.db().execute("SELECT * FROM runs WHERE id = ?", (run,)).fetchone()
+    assert (row["status"], row["error"]) == ("failed", "the wake process ended without finishing")
+    assert row["next_wake"] == colony.iso(datetime(2026, 12, 8, 9, 30, tzinfo=IST))  # default_next_wake
+    _, [entry] = colony.read_journal(root / "agents/a/journal.md")
+    assert "No journal entry: the wake process ended without finishing" in entry
+    assert daemon == []  # not due until tomorrow
+
+
+def test_a_wake_that_dies_before_recording_itself_counts_as_failed(root, daemon):
+    colony.set_paused("b", True)
+    colonyd.tick(NOW)
+    colonyd.children["a"][0].returncode = 1  # e.g. an import error
+    colonyd.tick(NOW + timedelta(minutes=1))
+    assert colony.last_run("a")["error"].startswith("the wake failed before starting (exit 1)")
+    assert daemon == ["a"]  # not respawned every tick: its next wake is the default

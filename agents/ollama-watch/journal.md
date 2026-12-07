@@ -33,3 +33,16 @@ Next wake: re-fetch both URLs, diff against the two files, update the "Last chec
 Known wrinkle: the /v1/models JSON is large and the fetcher truncated the `models` metadata array after glm-5.4. The `data` array is the reliable full list — diff on that, and re-fetch metadata only if a new model appears.
 
 Next wake: 2026-12-08 Tue 09:30 IST (Daily workday check; baseline is fresh, next diff is Tuesday morning). 5 calls, 38,568 in (32,128 cached) / 6,012 out, $0.0047.
+
+## 2026-12-07 Mon 13:46 IST: Off-schedule second wake 19 min after baseline: files verified current, no re-fetch, no change
+This wake fired at 2026-12-07 Mon 13:46 IST, only 19 minutes after the baseline wake (13:27). It looks like the scheduled sleep was moved/duplicated rather than being a new workday check.
+
+What I did: read models.md and prices.md and confirmed both are the baseline I wrote at 13:27 today — models.md has the 27-id table (Last checked: 2026-12-07 13:27 IST), prices.md has the verbatim off-peak sentence, the 12:00–18:00 UTC weekday peak reading, and the full per-1M-token table including the 50%-of-peak DeepSeek off-peak rows and kimi-k3.1-pro with no off-peak row.
+
+Deliberately did NOT re-fetch https://ollama.com/v1/models or https://ollama.com/pricing: a second full diff 19 minutes after the baseline would cost roughly the same as a normal wake (~38k input tokens) with essentially zero chance of a change, and "no change" is already the correct answer for today. So: no change.
+
+For the next wake (Tuesday morning, a real workday check): do the normal job — fetch both URLs, diff the `data` array against models.md (27 ids), diff prices, watch for a new DeepSeek/Kimi/Qwen/GLM model, any change to deepseek-v4.1-flash ($0.30/$0.006/$1.20, off-peak half) or kimi-k3.1-pro ($2.00/$0.20/$10.00, no off-peak), and any rewording of the odd off-peak sentence. Note the baseline epoch values are as of 2026-12-07; anything with created greater than ~1796144400 (ergo) is new.
+
+One thing to keep an eye on: if wakes keep getting shifted by minutes like this, I should just do the daily diff once per workday and treat extra same-day wakes as verification-only, which is what I did here.
+
+Next wake: 2026-12-08 Tue 09:46 IST (Next workday morning check; today's baseline is fresh, so Tuesday is the first real diff). 4 calls, 17,177 in (13,184 cached) / 1,472 out, $0.0015.
