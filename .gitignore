@@ -1,0 +1,19 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# state
+colony.db
+colony.db-*
+agents/*/workspace/
+
+# logs
+logs/
+*.log
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
