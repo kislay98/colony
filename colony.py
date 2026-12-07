@@ -2,6 +2,7 @@
 
     ./colony wake <name>               # one full shift for agents/<name>, now
     ./colony status                    # every agent: state, next wake, failures, last run
+    ./colony dashboard                 # open the live page colonyd serves
     ./colony pause|resume <name|all>   # all = the STOP file
     ./colony approve|deny <id>         # a budget approval that status lists (#a<id>)
     ./colony answer <id> <option>      # an agent's question that status lists (#q<id>)
@@ -20,10 +21,13 @@ asked for $0.50 more; an approval resumes it.
 import json
 import os
 import re
+import secrets
 import shutil
 import sqlite3
 import sys
+import threading
 import tomllib
+import webbrowser
 from datetime import datetime, timedelta, timezone
 from itertools import takewhile
 from types import SimpleNamespace
@@ -61,6 +65,7 @@ SETTINGS = {  # colony.toml overrides these
     "max_interruptions_per_day": 3,  # messages outside the digest, for all agents together
     "quiet_hours": "20:00-09:00", "quiet_on_weekends": True,  # no interruptions then...
     "budget_approvals_in_quiet_hours": True,  # ...except budget approvals, if this is true
+    "dashboard_port": 8765,  # on 127.0.0.1 only
 }
 
 # The loop's own versions, kept so every wake wraps these and never a previous wake's wrapper.
@@ -167,9 +172,11 @@ _dbs: dict = {}
 
 
 def db() -> sqlite3.Connection:
-    """colony.db, one connection per process (per ROOT, for tests). Autocommit; start_run locks explicitly."""
+    """colony.db, one connection per thread (the dashboard serves from its own) and per ROOT (tests).
+    Autocommit; start_run locks explicitly."""
     path = os.path.join(ROOT, "colony.db")
-    if path not in _dbs:
+    key = (path, threading.get_ident())
+    if key not in _dbs:
         con = sqlite3.connect(path, timeout=30, isolation_level=None)
         con.row_factory = sqlite3.Row
         con.execute("PRAGMA journal_mode=WAL")  # colonyd reads while wakes write
@@ -207,8 +214,16 @@ def db() -> sqlite3.Connection:
             shown TEXT NOT NULL)""")  # the text and buttons as last sent
         if "headline" not in [c["name"] for c in con.execute("PRAGMA table_info(runs)")]:
             con.execute("ALTER TABLE runs ADD COLUMN headline TEXT")  # added in build step 5
-        _dbs[path] = con
-    return _dbs[path]
+        con.execute("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        _dbs[key] = con
+    return _dbs[key]
+
+
+def dashboard_url() -> str:
+    """The dashboard's address. Its token is made once and kept in colony.db, so a bookmark keeps working."""
+    db().execute("INSERT OR IGNORE INTO kv VALUES ('dashboard_token', ?)", (secrets.token_urlsafe(24),))
+    token = db().execute("SELECT value FROM kv WHERE key = 'dashboard_token'").fetchone()[0]
+    return f"http://127.0.0.1:{settings()['dashboard_port']}/?t={token}"
 
 
 def iso(t: datetime) -> str:
@@ -926,6 +941,9 @@ def main(args: list) -> None:
             sys.exit(1 if shift.get("error") else 0)
         elif args == ["status"]:
             status()
+        elif args == ["dashboard"]:
+            print(dashboard_url())
+            webbrowser.open(dashboard_url())
         elif len(args) == 2 and args[0] in ("pause", "resume"):
             set_paused(args[1], args[0] == "pause")
         elif len(args) == 2 and args[0] in ("approve", "deny") and args[1].isdigit():
@@ -936,7 +954,7 @@ def main(args: list) -> None:
                   f"Already answered: {row['answer']} via {row['answered_via']} at {row['answered_at'][11:16]}. "
                   "This answer is ignored.")
         else:
-            sys.exit("usage: colony wake <name> | status | pause|resume <name|all> | approve|deny <id> | "
+            sys.exit("usage: colony wake <name> | status | dashboard | pause|resume <name|all> | approve|deny <id> | "
                      "answer <id> <option> | install | uninstall | doctor")
     except Busy as e:
         print(f"colony: {e}", file=sys.stderr)

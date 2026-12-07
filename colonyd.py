@@ -20,6 +20,7 @@ import traceback
 from datetime import datetime
 
 import colony
+import dashboard
 import gateway
 from colony import IST, fmt
 
@@ -114,6 +115,11 @@ def tick(now: datetime) -> None:
 def main() -> None:
     os.makedirs(LOGS, exist_ok=True)
     log(f"colonyd started (pid {os.getpid()}) for {colony.ROOT}")
+    try:
+        dashboard.serve()
+        log(f"dashboard on http://127.0.0.1:{colony.settings()['dashboard_port']}/ (./colony dashboard opens it)")
+    except OSError as e:  # e.g. the port is taken: keep scheduling without the page
+        log(f"dashboard not started: {e}")
     while True:
         try:
             tick(datetime.now(IST))

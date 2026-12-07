@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>colony</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* The "colony dashboard" design canvas. --mblue/--macc are the chart marks: in dark mode a step darker than the
+   text colours, so bars and rings don't glare (checked with the dataviz palette validator). */
+:root{--bg:#F5F6F8;--card:#FFFFFF;--line:#E3E6EB;--ink:#15171C;--mute:#5A6170;--soft:#EEF0F3;--blue:#1D4ED8;--bluebg:#E8EEFC;--acc:#B4470F;--accbg:#FCEFE7;--bar:#C3C9D2;--mblue:#1D4ED8;--macc:#B4470F}
+:root[data-theme=dark]{--bg:#0E1014;--card:#161920;--line:#262A33;--ink:#E9EBEF;--mute:#9BA3B1;--soft:#1D2129;--blue:#8DB0FF;--bluebg:#1B2540;--acc:#F59E5B;--accbg:#2E2016;--bar:#3A404C;--mblue:#7598EE;--macc:#DC8247}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}.small{font-size:13px}.tiny{font-size:12px}
+button{font:inherit;cursor:pointer;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600}
+button.primary{border:none;background:var(--acc);color:var(--card)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,.msg:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1360px;margin:0 auto;padding:32px 24px 40px;display:flex;flex-direction:column;gap:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.pad{padding:20px 24px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:16px}
+.between{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px}
+h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+h2{margin:0;font-size:16px}h3{margin:0;font-size:16px;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mblue)}
+.tile{flex:1 1 240px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.big{font-size:32px;font-weight:500;line-height:1.1}
+.label{color:var(--mute);font-size:13px;font-weight:500}
+.track{height:6px;border-radius:3px;background:var(--soft)}.track div{height:6px;border-radius:3px;background:var(--mblue)}
+.needs[hidden]{display:none}
+.needs{background:var(--accbg);border:1px solid var(--acc);border-radius:16px;padding:20px 24px;display:flex;flex-direction:column;gap:14px}
+.item{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;background:var(--card);border-radius:12px;padding:14px 16px}
+.item>div:first-child{flex:1 1 420px;min-width:0}
+.buttons{display:flex;flex-wrap:wrap;gap:8px}
+.agent{flex:1 1 340px;min-width:0;padding:20px;display:flex;flex-direction:column;gap:14px}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chip{flex:none;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.box{background:var(--soft);border-radius:10px;padding:10px 12px}
+.tag{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;color:var(--mute);font-size:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.key{width:14px;height:10px;border-radius:3px;box-sizing:border-box}
+.lane{position:relative;flex:1;height:28px;background:var(--soft);border-radius:8px;overflow:hidden}
+.mark{position:absolute;top:5px;height:18px;min-width:6px;border-radius:4px;box-sizing:border-box}
+.ok,.running{background:var(--mblue)}.stopped{background:var(--macc)}
+.failed{background:repeating-linear-gradient(135deg,var(--macc) 0 3px,transparent 3px 6px);border:1px solid var(--macc)}
+.planned{background:transparent;border:2px solid var(--mblue)}
+.msg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;width:100%;text-align:left;min-height:44px;font-weight:400}
+.msg:hover{background:var(--soft)}
+.bars{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:18px}
+.bars>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
+.bars i{display:block;width:100%;max-width:40px;min-height:3px;border-radius:4px 4px 0 0;background:var(--bar)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:6px 8px;border-radius:6px;display:none;z-index:20;max-width:320px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(600px,100%);background:var(--card);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.12);overflow:auto;padding:24px;box-sizing:border-box;display:none;z-index:10}
+.drawer.open{display:flex;flex-direction:column;gap:20px}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;font:12px/1.5 'JetBrains Mono',ui-monospace,monospace;background:var(--soft);padding:12px;border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:500;border-top:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="between" style="align-items:center">
+    <div style="display:flex;align-items:center;gap:14px">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" style="color:var(--blue)"><circle cx="10" cy="11" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="26" cy="11" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="26" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 11h6M12.5 15.5l3 6M23.5 15.5l-3 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <div><h1>colony</h1><div class="mute small" id="when"></div></div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+      <span class="pill" id="daemon"><span class="dot"></span>Connecting…</span>
+      <button id="theme" type="button" aria-label="Switch between light and dark">Dark</button>
+      <button id="all" type="button">Pause all</button>
+    </div>
+  </header>
+  <section class="row" id="tiles" aria-label="Today at a glance"></section>
+  <section class="needs" id="needs" aria-labelledby="needs-h" hidden></section>
+  <section style="display:flex;flex-direction:column;gap:12px" aria-labelledby="agents-h">
+    <div class="between"><h2 id="agents-h">Agents</h2><span class="mute small" id="counts"></span></div>
+    <div class="row" id="agents"></div>
+  </section>
+  <section class="card pad" aria-labelledby="tl-h">
+    <div class="between"><h2 id="tl-h">Today's wakes</h2>
+      <div class="legend">
+        <span><span class="key ok"></span>Ran</span><span><span class="key stopped"></span>Stopped at allowance</span>
+        <span><span class="key failed"></span>Failed</span><span><span class="key planned"></span>Planned</span>
+        <span><span class="key" style="background:var(--accbg);border:1px solid var(--acc)"></span>Peak price</span>
+        <span><span style="width:2px;height:12px;background:var(--ink)"></span>Now</span>
+      </div>
+    </div>
+    <div style="overflow-x:auto"><div id="timeline" style="min-width:640px;display:flex;flex-direction:column;gap:8px"></div></div>
+  </section>
+  <div class="row">
+    <section class="card pad" style="flex:1 1 480px;min-width:0" aria-labelledby="msg-h">
+      <div class="between"><h2 id="msg-h">Agent messages today</h2><span class="mute small" id="msgsum"></span></div>
+      <div id="pairs" class="mute small"></div>
+      <div id="messages"></div>
+    </section>
+    <section class="card pad" style="flex:1 1 360px;min-width:0" aria-labelledby="spend-h">
+      <div class="between"><h2 id="spend-h">Spend, last 7 days</h2><span class="mute small">All agents</span></div>
+      <div class="bars" id="days" role="img"></div>
+      <div style="display:flex;gap:10px" id="daynames"></div>
+    </section>
+  </div>
+  <footer class="mute tiny" style="text-align:center" id="foot"></footer>
+</div>
+<aside class="drawer" id="drawer" aria-label="Details"></aside>
+<div id="tip" role="tooltip"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const T = new URLSearchParams(location.search).get("t") || "";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const money = (x) => "$" + (x >= 0.1 || x === 0 ? x.toFixed(2) : x.toFixed(4));
+const hm = (iso) => iso ? iso.slice(11, 16) : "";  // times arrive as local ISO, e.g. 2026-12-07T16:04:00+05:30
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const act = (obj) => `data-act="${esc(JSON.stringify(obj))}"`;
+let S = null, drawer = null, shown = "";
+
+function until(iso) {
+  const m = Math.round((Date.parse(iso) - Date.now()) / 60000);
+  if (m <= 0) return "due now";
+  if (m < 60) return `in ${m} min`;
+  if (m < 48 * 60) return `in ${Math.floor(m / 60)} h ${m % 60} min`;
+  return `in ${Math.round(m / 1440)} days`;
+}
+function ago(iso) { return Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); }
+function day(iso) {  // "16:04" today, else "Tue 09:30"
+  if (!iso) return "";
+  return iso.slice(0, 10) === S.now.slice(0, 10) ? hm(iso)
+    : new Date(iso.slice(0, 10) + "T12:00:00").toLocaleDateString("en-GB", {weekday: "short"}) + " " + hm(iso);
+}
+
+async function get(path) {
+  const r = await fetch(path + (path.includes("?") ? "&" : "?") + "t=" + encodeURIComponent(T));
+  const body = await r.json();
+  if (!r.ok) throw new Error(body.error || r.status);
+  return body;
+}
+async function send(obj) {
+  try {
+    const r = await fetch("/api/act", {method: "POST", headers: {"Content-Type": "application/json", "X-Token": T}, body: JSON.stringify(obj)});
+    const body = await r.json();
+    toast(body.message || body.error);
+  } catch (e) { toast("colonyd didn't answer: " + e.message); }
+  await refresh();
+  if (drawer) open_(drawer);
+}
+function toast(text) {
+  const t = $("toast"); t.textContent = text; t.style.display = "block";
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.style.display = "none", 4000);
+}
+
+function header(s) {
+  $("when").innerHTML = `${new Date(s.now.slice(0, 10) + "T12:00:00").toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short", year: "numeric"})} · <span class="mono">${hm(s.now)}</span> IST · ${plural(s.agents.length, "agent")}`;
+  const up = ago(s.started);
+  $("daemon").innerHTML = `<span class="dot"></span>colonyd running · up ${up >= 60 ? Math.floor(up / 60) + " h " : ""}${up % 60} min`;
+  $("all").textContent = s.stopped ? "Resume all" : "Pause all";
+  $("all").setAttribute("data-act", JSON.stringify({action: s.stopped ? "resume" : "pause", agent: "all"}));
+}
+
+function tiles(s) {
+  const t = s.today, pct = t.allowances ? Math.min(100, t.spent / t.allowances * 100) : 0;
+  const w = s.waiting.length, approvals = s.waiting.filter((x) => x.kind === "a").length;
+  const awake = s.awake.length
+    ? `<b>${esc(s.awake[0].name)}</b><span class="mute"> · ${ago(s.awake[0].since)} min in · ${s.awake[0].calls} calls</span>${s.awake.length > 1 ? `<span class="mute"> · and ${esc(s.awake[1].name)}</span>` : ""}`
+    : `<span class="mute">All asleep</span>`;
+  const need = w ? ' style="border-color:var(--acc)"' : "";
+  $("tiles").innerHTML = `
+    <div class="card tile"><div class="label">Spent today</div>
+      <div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:8px"><span class="mono big">${money(t.spent)}</span><span class="mute">of ${money(t.allowances)} in allowances</span></div>
+      <div class="track" role="img" aria-label="${pct.toFixed(0)}% of today's allowances"><div style="width:${pct}%"></div></div>
+      <div class="mute small">Month <span class="mono" style="color:var(--ink)">${money(t.month)}</span> of ${money(t.cap)} cap · ${Math.round(t.month / t.cap * 100)}%</div></div>
+    <div class="card tile"><div class="label">Awake now</div><div class="mono big" style="color:var(--blue)">${s.awake.length}</div><div class="small">${awake}</div></div>
+    <div class="card tile"${need}><div class="label"${w ? ' style="color:var(--acc);font-weight:600"' : ""}>Waiting for you</div>
+      <div class="mono big"${w ? ' style="color:var(--acc)"' : ""}>${w}</div>
+      <div class="mute small">${w ? `${plural(approvals, "budget approval")} · ${plural(w - approvals, "question")}` : "Nothing needs you"}</div></div>
+    <div class="card tile"><div class="label">Next wake</div><div class="mono big">${s.next ? day(s.next.at) : "–"}</div>
+      <div class="small">${s.next ? `<b>${esc(s.next.name)}</b><span class="mute"> · ${until(s.next.at)}</span>` : `<span class="mute">${s.stopped ? "Everything is paused" : "Nothing scheduled"}</span>`}</div></div>`;
+}
+
+function telegramLine(s) {
+  const t = s.telegram;
+  if (!t.on) return "Telegram isn't set up";
+  return `Telegram: ${t.digest ? "digest sent " + hm(t.digest) : "digest at " + t.digest_time} · ${t.interruptions} of ${t.max} interruptions used today`;
+}
+
+function needs(s) {
+  const box = $("needs");
+  box.hidden = !s.waiting.length;
+  box.innerHTML = `<div class="between"><h2 id="needs-h" style="color:var(--acc)">Needs you · ${s.waiting.length}</h2><span class="mute small">${esc(telegramLine(s))}</span></div>` +
+    s.waiting.map((w) => `<div class="item"><div><div style="font-weight:600">#${w.kind}${w.id} ${esc(w.title)}</div><div class="mute small">${esc(w.detail)}</div></div>
+      <div class="buttons">${w.options.map((o) => `<button type="button" class="${o.primary ? "primary" : ""}" ${act(o.act)}>${esc(o.label)}</button>`).join("")}</div></div>`).join("");
+}
+
+const CHIPS = {awake: ["var(--bluebg)", "var(--blue)", "Awake"], asleep: ["var(--soft)", "var(--mute)", "Asleep"],
+  waiting: ["var(--accbg)", "var(--acc)", "Needs approval"], paused: ["var(--accbg)", "var(--acc)", "Paused"],
+  disabled: ["var(--accbg)", "var(--acc)", "Disabled"]};
+
+function card(a) {
+  const [bg, fg, label] = CHIPS[a.state];
+  if (a.error) return `<article class="card agent"><div class="between"><h3>${esc(a.name)}</h3><span class="chip" style="background:${bg};color:${fg}">${label}</span></div><div class="mute small">${esc(a.purpose)}</div></article>`;
+  const C = 2 * Math.PI * 26, pct = a.allowance ? Math.min(a.spent / a.allowance, 1) : 0;
+  const warn = a.state !== "awake" && a.state !== "asleep";
+  const k = (n) => n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n);
+  const last = a.state === "awake" ? {label: `Awake since ${hm(a.since)}`, text: "Working…"}
+    : a.last ? {label: `${a.last.status === "ok" ? "Last wake" : a.last.status === "stopped" ? "Stopped" : "Failed"}, ${day(a.last.at)}`, text: a.last.headline}
+    : {label: "No wakes yet", text: "It wakes at its first allowed time."};
+  const paused = a.state === "paused";
+  return `<article class="card agent">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div style="min-width:0"><h3>${esc(a.name)}</h3><div class="mute small clamp" style="margin-top:2px" title="${esc(a.purpose)}">${esc(a.purpose)}</div></div>
+      <span class="chip" style="background:${bg};color:${fg}">${label}</span></div>
+    <div style="display:flex;align-items:center;gap:16px">
+      <svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Spent ${money(a.spent)} of ${money(a.allowance)} today" style="flex:none"><circle cx="32" cy="32" r="26" fill="none" stroke-width="7" style="stroke:var(--soft)"/><circle cx="32" cy="32" r="26" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(pct * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)" style="stroke:${warn ? "var(--macc)" : "var(--mblue)"}"/></svg>
+      <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+        <div><span class="mono" style="font-size:20px;font-weight:500">${money(a.spent)}</span><span class="mute"> of ${money(a.allowance)} today</span></div>
+        <div class="mono mute tiny">${a.calls ? `${k(a.tokens[0])} in · ${k(a.tokens[1])} cached · ${k(a.tokens[2])} out` : "No calls today"}</div></div></div>
+    <div class="box"><div class="mute tiny" style="font-weight:500">${esc(last.label)}</div><div class="small">${esc(last.text)}</div></div>
+    <div class="between" style="align-items:center;margin-top:auto">
+      <div class="small"><span class="mute">Next wake </span><span class="mono" style="font-weight:500">${a.next ? day(a.next) : a.state === "awake" ? "set at the end" : "–"}</span><span class="mute">${a.next ? " · " + until(a.next) : ""}</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="mono tag">${esc(a.model)}</span>
+        <span class="tiny mute">${plural(a.fails, "failure")}${a.unread ? ` · ${a.unread} unread` : ""}</span></div></div>
+    <div class="buttons">
+      <button type="button" ${act({action: "wake", agent: a.name})} ${a.state === "awake" ? "disabled" : ""}>Wake now</button>
+      <button type="button" ${act({action: paused ? "resume" : "pause", agent: a.name})} ${paused && S.stopped ? "disabled" : ""}>${paused ? "Resume" : "Pause"}</button>
+      <button type="button" data-open="${esc(a.name)}">Details</button></div>
+  </article>`;
+}
+
+function agents(s) {
+  const n = (st) => s.agents.filter((a) => a.state === st).length;
+  $("counts").textContent = `${n("awake")} awake · ${n("asleep")} asleep · ${n("paused") + n("waiting") + n("disabled")} paused or waiting`;
+  $("agents").innerHTML = s.agents.map(card).join("");
+}
+
+function timeline(s) {
+  const tl = s.timeline, span = tl.end - tl.start;
+  const x = (m) => ((Math.min(Math.max(m, tl.start), tl.end) - tl.start) / span * 100).toFixed(2) + "%";
+  const w = (a, b) => (Math.max(0, Math.min(b, tl.end) - Math.max(a, tl.start)) / span * 100).toFixed(2) + "%";
+  const clock = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  let hours = "";
+  for (let m = tl.start; m < tl.end; m += 120) hours += `<span class="mono" style="position:absolute;left:${x(m)}">${clock(m)}</span>`;
+  const peak = tl.peak && tl.peak[0] < tl.end ? `<div style="position:absolute;left:${x(tl.peak[0])};width:${w(tl.peak[0], tl.peak[1])};top:0;bottom:0;background:var(--accbg)"></div>` : "";
+  const now = `<div style="position:absolute;left:${x(tl.now)};top:0;bottom:0;width:2px;background:var(--ink)"></div>`;
+  $("timeline").innerHTML = `<div style="display:flex;gap:12px"><div style="width:130px;flex:none"></div><div style="position:relative;flex:1;height:18px" class="mute tiny">${hours}</div></div>` +
+    tl.rows.map((r) => `<div style="display:flex;align-items:center;gap:12px"><div class="small" style="width:130px;flex:none;font-weight:500">${esc(r.name)}</div>
+      <div class="lane" role="img" aria-label="${esc(r.name)}: ${r.bars.length ? r.bars.map((b) => b.tip).join("; ") : "no wakes today"}${r.planned != null ? "; next at " + clock(r.planned) : ""}">${peak}
+      ${r.bars.map((b) => `<div class="mark ${b.status}" style="left:${x(b.start)};width:${w(b.start, Math.max(b.end, b.start + 1))}" data-tip="${esc(r.name + " · " + b.tip)}"></div>`).join("")}
+      ${r.planned != null ? `<div class="mark planned" style="left:${x(r.planned)};width:6px" data-tip="${esc(r.name + " · planned at " + clock(r.planned))}"></div>` : ""}
+      ${now}${!r.bars.length && r.planned == null ? `<span class="mute tiny" style="position:absolute;right:10px;top:6px">No wakes today</span>` : ""}</div></div>`).join("");
+}
+
+function messages(s) {
+  const pairs = {};
+  for (const m of s.messages) { const k = `${m.sender === "owner" ? "you" : m.sender} → ${m.recipient}`; pairs[k] = (pairs[k] || 0) + 1; }
+  const threads = new Set(s.messages.map((m) => m.thread_id)).size;
+  $("msgsum").textContent = `${plural(s.messages.length, "message")} · ${plural(threads, "thread")} · ${s.closed} closed at the hop limit`;
+  $("pairs").innerHTML = Object.entries(pairs).map(([k, n]) => `<span class="mono">${esc(k)}</span> ${n}`).join(" · ");
+  $("messages").innerHTML = s.messages.length ? s.messages.map((m) => `<button type="button" class="msg" data-thread="${m.thread_id}">
+      <span class="mono tiny mute" style="width:40px">${hm(m.created_at)}</span>
+      <span class="small" style="font-weight:600;min-width:230px">${esc(m.sender === "owner" ? "you" : m.sender)} → ${esc(m.recipient)}</span>
+      <span class="small" style="flex:1 1 200px;min-width:0">${esc(m.subject)}</span>
+      <span class="tiny mute">message ${m.hop + 1} · ${m.read_at ? "read " + hm(m.read_at) : "unread"}</span></button>`).join("")
+    : `<div class="mute small" style="padding:10px 0;border-top:1px solid var(--line)">No messages between agents today.</div>`;
+}
+
+function spend(s) {
+  const top = Math.max(...s.days.map((d) => d.spent), 0.0001);
+  $("days").setAttribute("aria-label", "Daily spend: " + s.days.map((d) => `${d.day} ${money(d.spent)}`).join(", "));
+  $("days").innerHTML = s.days.map((d, i) => {
+    const today = i === s.days.length - 1;
+    return `<div data-tip="${esc(d.date + " · " + money(d.spent))}">${today ? `<span class="mono tiny mute">${money(d.spent)}</span>` : ""}
+      <i style="height:${(d.spent / top * 100).toFixed(1)}%;${today ? "background:var(--mblue)" : ""}"></i></div>`;
+  }).join("");
+  $("daynames").innerHTML = s.days.map((d, i) => `<span class="tiny mute" style="flex:1;text-align:center">${i === s.days.length - 1 ? "Today" : d.day}</span>`).join("");
+}
+
+async function refresh() {
+  try {
+    const next = await get("/api/state");
+    // Redraw only when something changed (or the minute did): a redraw replaces the buttons, so keep focus too.
+    const key = JSON.stringify(next).replace(/"now":"[^"]*"/, "") + next.now.slice(0, 16);
+    if (key !== shown) {
+      shown = key; S = next;
+      const f = document.activeElement, was = f && f.tagName === "BUTTON" && !f.closest("#drawer")
+        ? [f.dataset.act, f.dataset.open, f.dataset.thread] : null;
+      header(S); tiles(S); needs(S); agents(S); timeline(S); messages(S); spend(S);
+      if (was) for (const b of document.querySelectorAll("button"))
+        if (b.dataset.act === was[0] && b.dataset.open === was[1] && b.dataset.thread === was[2]) { b.focus(); break; }
+    }
+    $("foot").textContent = `Live · updated ${new Date().toLocaleTimeString("en-GB")} · ${telegramLine(S)}`;
+    $("foot").style.color = "";
+  } catch (e) {
+    $("foot").textContent = `Can't reach colonyd (${e.message}). Retrying…`;
+    $("foot").style.color = "var(--acc)";
+  }
+}
+
+async function open_(name) {
+  drawer = name;
+  const d = await get("/api/agent/" + encodeURIComponent(name)), el = $("drawer");
+  el.innerHTML = `<div class="between" style="align-items:center"><h2>${esc(d.name)}</h2><button type="button" data-close>Close</button></div>
+    <section><h3 style="font-size:14px;margin-bottom:8px">Recent wakes</h3><div style="overflow-x:auto"><table>
+      <tr><th>Started</th><th>Status</th><th>Calls</th><th>Cost</th><th>What it achieved</th></tr>
+      ${d.runs.map((r) => `<tr><td class="mono">${esc(r.started_at.slice(5, 16).replace("T", " "))}</td><td>${esc(r.status)}</td><td class="mono">${r.calls}</td><td class="mono">${money(r.cost_usd)}</td><td>${esc(r.headline || r.error || "")}</td></tr>`).join("") || `<tr><td colspan="5" class="mute">No wakes yet.</td></tr>`}
+    </table></div></section>
+    <section><h3 style="font-size:14px;margin-bottom:8px">Mailbox</h3>
+      ${d.mail.map((m) => `<button type="button" class="msg" data-thread="${m.thread_id}"><span class="mono tiny mute">${esc(m.created_at.slice(5, 16).replace("T", " "))}</span>
+        <span class="small" style="font-weight:600">${esc(m.sender === "owner" ? "you" : m.sender)} → ${esc(m.recipient)}</span><span class="small" style="flex:1 1 200px">${esc(m.subject)}</span>
+        <span class="tiny mute">${m.read_at ? "read" : "unread"}</span></button>`).join("") || `<div class="mute small">No mail.</div>`}</section>
+    <section><h3 style="font-size:14px;margin-bottom:8px">Journal</h3><pre>${esc(d.journal || "(empty)")}</pre></section>`;
+  el.classList.add("open");
+  el.querySelector("[data-close]").focus();
+}
+async function openThread(id) {
+  const t = await get("/api/thread/" + id), el = $("drawer");
+  el.innerHTML = `<div class="between" style="align-items:center"><h2>Thread #${id}</h2><div class="buttons">${drawer ? `<button type="button" data-open="${esc(drawer)}">Back</button>` : ""}<button type="button" data-close>Close</button></div></div>` +
+    t.map((m) => `<div class="box"><div class="between"><b class="small">${esc(m.sender === "owner" ? "you" : m.sender)} → ${esc(m.recipient)}</b><span class="mono tiny mute">${esc(m.created_at.slice(5, 16).replace("T", " "))} · message ${m.hop + 1}</span></div>
+      <div class="small" style="font-weight:600;margin:4px 0">${esc(m.subject)}</div><pre style="background:var(--card)">${esc(m.body)}</pre></div>`).join("");
+  el.classList.add("open");
+  el.querySelector("[data-close]").focus();
+}
+function close_() { drawer = null; $("drawer").classList.remove("open"); }
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.act) { b.disabled = true; send(JSON.parse(b.dataset.act)); }
+  else if (b.dataset.open) open_(b.dataset.open);
+  else if (b.dataset.thread) openThread(b.dataset.thread);
+  else if ("close" in b.dataset) close_();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("drawer").classList.contains("open")) close_(); });
+document.addEventListener("mousemove", (e) => {
+  const t = e.target.closest("[data-tip]"), tip = $("tip");
+  if (!t) { tip.style.display = "none"; return; }
+  tip.textContent = t.dataset.tip; tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px";
+});
+
+const theme = (dark) => { document.documentElement.dataset.theme = dark ? "dark" : "light"; $("theme").textContent = dark ? "Light" : "Dark"; localStorage.setItem("colony-theme", dark ? "dark" : "light"); };
+$("theme").addEventListener("click", () => theme(document.documentElement.dataset.theme !== "dark"));
+theme((localStorage.getItem("colony-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark");
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

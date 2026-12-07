@@ -147,13 +147,14 @@ The gateway is plain code, with no model call: the digest lists each wake's own 
   - `colony install` / `uninstall`: launchd
   - `colony doctor`: health check (daemon, keys, Telegram, DB)
   - `colony status`
+  - `colony dashboard`: open the page
   - `colony wake <name>`
   - `colony pause|resume <name|all>`: an `agents/<name>/PAUSED` file, or for `all` the `STOP` file
   - `touch STOP`: pauses everything
 - **State:** every wake is a row in `colony.db`'s `runs` table (status, tokens, cost, next wake, error). An agent's next wake is its latest run's `next_wake`; failures are its failed runs in a row. `colonyd` checks every 30 s and logs to `~/Library/Logs/colony/`.
 
 ## Dashboard (one page)
-- **Served by `colonyd`** on `127.0.0.1` only, locked with a random token like loopsmith's UI. It updates live.
+- **Served by `colonyd`** on `127.0.0.1` only (`dashboard_port`, default 8765), locked with a random token like loopsmith's UI. It updates live. `dashboard.py` serves `dashboard.html` and a JSON API; the page polls `/api/state` every 5 s and redraws only what changed. `./colony dashboard` prints and opens the URL; the token is made once and kept in `colony.db`, so a bookmark keeps working. Reads take the token in the URL, actions only in an `X-Token` header (another site's page can't send one), and the Host must be 127.0.0.1 or localhost. Agent-written text is always escaped.
 - **Top row:**
   - spend today and this month vs. caps (all agents)
   - agents awake now
@@ -193,7 +194,7 @@ The gateway is plain code, with no model call: the digest lists each wake's own 
 3. **Budget.** Allowance stop at the call boundary, saved conversation, approve +$0.50 and resume, global guard. **Done.**
 4. **Mailboxes.** Permissions, wake-on-message, hop limit, attachments. **Done.**
 5. **Gateway.** Telegram digest, interruption cap, grouped questions, decision log, quiet hours. **Done** (`gateway.py`).
-6. **Dashboard.**
+6. **Dashboard.** **Done** (`dashboard.py`, `dashboard.html`).
 7. **The first real agents.**
 
 Fake-model tests must cover:

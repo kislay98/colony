@@ -6,13 +6,17 @@
 import json
 import re
 import subprocess
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace as NS
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
 import colony
 import colonyd
+import dashboard
 import gateway
 from colony import IST, loop, parse_when
 
@@ -752,3 +756,96 @@ def test_ask_human_needs_two_to_four_short_options_and_reports_are_limited(root,
         colony.report(f"note {n}")
     with pytest.raises(PermissionError, match="5 reports today"):
         colony.report("one more")
+
+
+# ---------------------------------------------------------------- the dashboard (served for real, on a free port)
+
+
+@pytest.fixture
+def page(root, monkeypatch):
+    """The dashboard serving this test's colony. .base, .token, and .woken: agents "Wake now" started."""
+    woken = []
+    monkeypatch.setattr(dashboard, "spawn", woken.append)
+    server = dashboard.serve(port=0)
+    yield NS(base=f"http://127.0.0.1:{server.server_address[1]}", woken=woken,
+             token=parse_qs(urlparse(colony.dashboard_url()).query)["t"][0])
+    server.shutdown()
+    server.server_close()
+
+
+def request(page, path, token=None, body=None, header=None, host=None):
+    """(status, decoded JSON or page text). token goes in the URL; header in X-Token."""
+    url = page.base + path + (f"?t={token}" if token else "")
+    headers = {"Content-Type": "application/json"} | ({"X-Token": header} if header else {}) | ({"Host": host} if host else {})
+    req = urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(), headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            text = r.read().decode()
+            return r.status, json.loads(text) if r.headers["Content-Type"] == "application/json" else text
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read())
+
+
+def test_the_dashboard_needs_its_token_and_a_local_host(page):
+    assert request(page, "/api/state")[0] == 403
+    assert request(page, "/api/state", token="wrong")[0] == 403
+    assert request(page, "/api/state", token=page.token, host="evil.example")[0] == 403  # DNS rebinding
+    status, html = request(page, "/", token=page.token)
+    assert status == 200 and "<title>colony</title>" in html
+    # Actions need the token in a header, which a page on another site can't add.
+    assert request(page, "/api/act", token=page.token, body={"action": "pause", "agent": "a"})[0] == 403
+    assert not colony.paused("a")
+
+
+def test_the_state_shows_agents_spend_what_waits_and_messages(page, as_agent):
+    now = datetime.now(IST)
+    run = add_run("a", next_wake=now + timedelta(days=1), started=now - timedelta(minutes=30))
+    colony.db().execute("UPDATE runs SET cost_usd = 0.02, calls = 4, headline = 'Did the thing', "
+                        "ended_at = ? WHERE id = ?", (colony.iso(now - timedelta(minutes=25)), run))
+    colony.ask("a", colony.periods(now)[0], 0.5, "a: Approve $0.50 more for today?")
+    as_agent("b")
+    colony.ask_human("Track Qwen too?", "Yes | No")
+    colony.send_message("a", "Hello", "secret body")
+
+    status, s = request(page, "/api/state", token=page.token)
+    assert status == 200
+    a = {x["name"]: x for x in s["agents"]}["a"]
+    assert (a["state"], a["spent"], a["allowance"], a["calls"]) == ("waiting", 0.02, 0.25, 4)  # not approved yet
+    assert a["last"]["headline"] == "Did the thing" and a["purpose"] == "Test agent."
+    assert [w["kind"] for w in s["waiting"]] == ["a", "q"] and s["today"]["spent"] == 0.02
+    assert [(m["sender"], m["subject"], m["body"]) for m in s["messages"]] == [("b", "Hello", None)]  # bodies load on demand
+    assert len(s["days"]) == 7 and s["days"][-1]["spent"] == 0.02
+    assert [r["name"] for r in s["timeline"]["rows"]] == ["a", "b"] and s["timeline"]["rows"][0]["bars"][0]["status"] == "ok"
+
+
+def test_actions_from_the_dashboard(page, as_agent):
+    act = lambda body: request(page, "/api/act", body=body, header=page.token)
+    approval = colony.ask("a", colony.periods(datetime.now(IST))[0], 0.5, "a: Approve $0.50 more?")
+    assert act({"action": "approve", "id": approval}) == (200, {"message": "Approved."})
+    status, reply = act({"action": "deny", "id": approval})
+    assert reply["message"].startswith("Already answered: approved (on the dashboard, ")
+
+    as_agent("b")
+    colony.ask_human("Track Qwen too?", "Yes | No")
+    assert act({"action": "answer", "id": 1, "option": 2})[1]["message"] == "Answered: No. It goes to b's mailbox."
+    assert [m["body"] for m in colony.unread("b")] == ["You asked: Track Qwen too?\nYour owner chose: No"]
+
+    assert act({"action": "pause", "agent": "b"})[1]["message"] == "b paused." and colony.paused("b")
+    assert act({"action": "resume", "agent": "b"})[1]["message"] == "b resumed." and not colony.paused("b")
+
+    assert act({"action": "wake", "agent": "a"})[1]["message"] == "Waking a now." and page.woken == ["a"]
+    colony.start_run("b", datetime.now(IST))  # b is awake
+    assert act({"action": "wake", "agent": "b"})[1]["message"] == "b is already awake." and page.woken == ["a"]
+    assert act({"action": "wake", "agent": "../b"})[0] == 400
+    assert act({"action": "explode"})[0] == 400
+
+
+def test_agent_details_and_threads(page, as_agent):
+    as_agent("b")
+    msg = number(colony.send_message("a", "Hello", "the body"))
+    status, d = request(page, "/api/agent/a", token=page.token)
+    assert status == 200 and [m["subject"] for m in d["mail"]] == ["Hello"] and d["runs"] == []
+    status, d = request(page, "/api/agent/b", token=page.token)
+    assert "b's secret" in d["journal"]
+    assert request(page, f"/api/thread/{msg}", token=page.token)[1][0]["body"] == "the body"
+    assert request(page, "/api/agent/..%2Fb", token=page.token)[0] == 400
