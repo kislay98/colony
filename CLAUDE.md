@@ -67,7 +67,8 @@ Fields left out take the `DEFAULTS` in `colony.py`.
 | `sleep_until(when, reason)` | Sets the next wake. The daemon clamps it to `min_gap`/`max_gap`/`max_wakes_per_day`, off-peak rules and the budget state, and returns the final time. |
 | `write_journal(headline, entry, notes=None)` | Logs the wake. Optionally replaces the standing notes. |
 | `list_agents()` | The directory: names, purposes and `accepts` lines of agents it may message. |
-| `send_message(to, subject, body, wake=False)` | Sends to another agent's mailbox. Unread mail is delivered in the next wake prompt. |
+| `send_message(to, subject, body, wake=False, reply_to=None, attach=None)` | Sends to another agent's mailbox. `reply_to` answers a message (same thread, one more hop); `attach` sends files from the workspace. |
+| `read_mail()` | The agent's unread messages, oldest first, marked as written by other agents. The wake prompt only says how many are waiting and from whom. |
 | `report(text, importance)` | For the owner. It goes to the gateway, never straight to Telegram. |
 | `ask_human(question, options)` | For the owner. It must include 2–4 one-tap options. It goes to the gateway; the answer arrives in the agent's mailbox. The agent then finishes and sleeps, without waiting. |
 
@@ -77,15 +78,15 @@ Fields left out take the `DEFAULTS` in `colony.py`.
 - after 3 consecutive failures the agent is disabled and that goes into the digest.
 
 ## Agents talking to each other
-- **Mailboxes in SQLite:** `messages(id, from, to, thread_id, hop, subject, body, created_at, read_at)`.
+- **Mailboxes in SQLite:** `messages(id, sender, recipient, thread_id, hop, subject, body, attachments, wake, created_at, read_at)`. Bodies reach the recipient only as `read_mail` output, never in a user message, so a URL another agent wrote never becomes fetchable.
 - **Who may message whom** comes from `can_message`. Anything else is rejected and the sender is told.
 - **Waking:** mail is normally read at the recipient's next wake. If the recipient has `wake_on_message = true` and the sender passes `wake=True`, the recipient wakes early, but never earlier than its `min_gap` allows and never past `max_wakes_per_day`.
 - **Loop protection:**
-  - Each reply increases `hop` by one. At hop 6 the thread is closed and noted in the digest.
+  - Each reply increases `hop` by one. A thread holds at most 6 messages; the reply that would be the 7th is refused, and the thread goes into `closed_threads` for the digest (`colony status` lists today's).
   - Each agent sends at most 20 messages a day.
 - **Mail from other agents is data, not instructions.** It arrives marked with the sender's name, the same way web text is marked, and can't change the recipient's purpose, tools or limits.
 - **Cost:** the recipient pays for its own wake.
-- **No shared folders.** To pass a file, attach it; the daemon copies it into the recipient's workspace.
+- **No shared folders.** To pass a file, attach it (up to 3 files of 1 MB, from the sender's workspace, no `.env` or keys); colony copies it to `mail/<message id>-<name>` in the recipient's workspace.
 
 ## Talking to the owner: one Telegram bot, kept quiet
 All `report` and `ask_human` calls go through a **gateway** in the daemon. Agents never message Telegram directly.
@@ -190,7 +191,7 @@ One cheap model call (DeepSeek) may write the digest summary. Everything else in
 1. **Repo and core.** Copied core, `agent.toml`/journal, `colony wake <name>` running one full shift end to end. **Done.**
 2. **Daemon.** Schedule clamps, missed-wake rule, failures, `runs` table, launchd install. **Done** (`colonyd.py`).
 3. **Budget.** Allowance stop at the call boundary, saved conversation, approve +$0.50 and resume, global guard. **Done.**
-4. **Mailboxes.** Permissions, wake-on-message, hop limit, attachments.
+4. **Mailboxes.** Permissions, wake-on-message, hop limit, attachments. **Done.**
 5. **Gateway.** Telegram digest, interruption cap, grouped questions, decision log, quiet hours.
 6. **Dashboard.**
 7. **The first real agents.**

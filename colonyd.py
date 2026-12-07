@@ -3,7 +3,8 @@
 Every TICK seconds it reaps finished wakes, closes wakes whose process died, then starts agents that are
 due, inside their working hours, not paused, disabled or over budget, at most MAX_RUNNING at a time. Each
 agent has one next wake (its latest run's next_wake), so a wake missed while the Mac slept runs once, not
-once per missed slot. An approval after a budget stop makes the agent due at once, to resume. The STOP
+once per missed slot. An approval after a budget stop makes the agent due at once, to resume; mail sent
+with wake=true to an agent with wake_on_message makes it due as soon as its min_gap allows. The STOP
 file in the colony folder, or this month's cap for all agents, pauses everything.
 
     python3 colonyd.py                       # run in the foreground (what launchd runs)
@@ -101,6 +102,8 @@ def tick(now: datetime) -> None:
         due = datetime.fromisoformat(last["next_wake"]) if last and last["next_wake"] else now  # new: wake when allowed
         if colony.resumable(name, now):  # approved after a budget stop: resume today, whatever the next wake says
             due = now
+        elif cfg["wake_on_message"] and (mail := colony.wake_mail(name)):  # sent with wake=true: maybe sooner
+            due = min(due, colony.earliest_wake(name, cfg, datetime.fromisoformat(mail["created_at"])))
         if due <= now and colony.next_allowed(cfg, now) == now:
             log(f"{name}: waking, due {fmt(due)}")
             children[name] = (spawn(name), now)

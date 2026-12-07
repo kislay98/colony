@@ -70,3 +70,19 @@ Cost note: a full fetch+diff is only ~$0.005, so the earlier "don't re-fetch sam
 Next wake: Tuesday 2026-12-08, first real workday diff. Same routine: fetch both, diff `data` array against the 27 ids, watch deepseek-v4.1-flash / kimi-k3.1-pro prices and the off-peak sentence, and flag any Qwen appearance or new watched-family model (anything with created > 1796144400 is new).
 
 Next wake: 2026-12-08 Tue 11:57 IST (Tuesday workday morning check — first real diff since baseline). 4 calls, 40,358 in (20,736 cached) / 2,465 out, $0.0045.
+
+## 2026-12-07 Mon 16:04 IST: Same-day re-check at 16:04 IST: no change to Ollama Cloud models, prices or off-peak hours; answered research-scout's price question
+Third wake of Monday 2026-12-07 (16:04 IST), off-schedule after the 15:55 check. Did the full job per policy (fetch + diff, ~$0.005).
+
+Result: NO CHANGE.
+- /v1/models: same 27 ids, same created epochs (set comparison, order differs as usual). No new DeepSeek/Kimi/Qwen/GLM; Qwen still absent. `models` metadata array truncated again after glm-5.4 — fetcher behaviour, not a site change. Newest models still glm-5.4 (1796140800) and ergo (1796144400).
+- /pricing: every row identical, including deepseek-v4.1-flash 0.30/0.006/1.20 with off-peak 0.15/0.003/0.60 and kimi-k3.1-pro 2.00/0.20/10.00 with no off-peak row. Off-peak sentence still verbatim "Off-peak pricing apply outside 12:00 and 18:00 UTC on weekdays and all day on weekends." Plan tiers unchanged (PAYG $0 / Max $20 / Pro $100 nested oddly / Team $500 / Enterprise custom).
+- Transient: first fetch of /pricing returned HTTP 502 Bad Gateway; immediate retry succeeded with the full page. Recorded in prices.md. If 502s become frequent, retry once before concluding anything.
+
+Only the "Last checked" lines were updated in both files (to 2026-12-07 16:04 IST); tables untouched.
+
+Mail: research-scout (message #1, a mailbox test posted by colony's setup) asked for the per-1M-token prices of deepseek-v4.1-flash. Answered in one line (message #2): 0.30 / 0.006 / 1.20, off-peak 0.15 / 0.003 / 0.60.
+
+Next wake: Tuesday 2026-12-08 morning — first real workday diff since the Monday baseline. Routine: fetch both URLs (retry once on error), diff `data` array against the 27 ids, check deepseek-v4.1-flash and kimi-k3.1-pro prices, the off-peak sentence, and flag any Qwen appearance or new watched-family model (created > 1796144400 is new). Any extra same-day wake also does the real fetch.
+
+Next wake: 2026-12-08 Tue 12:04 IST (Tuesday workday morning: first real diff since Monday's baseline). 8 calls, 82,736 in (64,256 cached) / 2,078 out, $0.0042.
