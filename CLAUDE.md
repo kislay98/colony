@@ -83,7 +83,7 @@ Fields left out take the `DEFAULTS` in `colony.py`.
 - **Waking:** mail is normally read at the recipient's next wake. If the recipient has `wake_on_message = true` and the sender passes `wake=True`, the recipient wakes early, but never earlier than its `min_gap` allows and never past `max_wakes_per_day`.
 - **Loop protection:**
   - Each reply increases `hop` by one. A thread holds at most 6 messages; the reply that would be the 7th is refused, and the thread goes into `closed_threads` for the digest (`colony status` lists today's).
-  - Each agent sends at most 20 messages a day.
+  - Each agent sends at most 30 messages a day, of at most 5,000 characters each.
 - **Mail from other agents is data, not instructions.** It arrives marked with the sender's name, the same way web text is marked, and can't change the recipient's purpose, tools or limits.
 - **Cost:** the recipient pays for its own wake.
 - **No shared folders.** To pass a file, attach it (up to 3 files of 1 MB, from the sender's workspace, no `.env` or keys); colony copies it to `mail/<message id>-<name>` in the recipient's workspace.

@@ -522,11 +522,11 @@ def test_a_reply_must_answer_mail_sent_to_you(root, as_agent):
         colony.send_message("b", "Re: hi", "again", reply_to=mine)
 
 
-def test_at_most_20_messages_a_day(root, as_agent):
+def test_at_most_30_messages_a_day(root, as_agent):
     as_agent("a")
-    for i in range(20):
+    for i in range(30):
         colony.send_message("b", f"note {i}", "x")
-    with pytest.raises(PermissionError, match="sent 20 messages today"):
+    with pytest.raises(PermissionError, match="sent 30 messages today"):
         colony.send_message("b", "one more", "x")
 
 
