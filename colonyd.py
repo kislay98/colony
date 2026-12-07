@@ -74,8 +74,9 @@ def tick(now: datetime) -> None:
     if os.path.exists(os.path.join(colony.ROOT, "STOP")):
         return
     if why := colony.over_monthly(now):  # the global guard: nobody wakes until the owner approves more
-        colony.ask(None, colony.periods(now)[1], colony.MONTHLY_STEP,
-                   f"All agents: {why}. Approve ${colony.MONTHLY_STEP:.2f} more for this month?")
+        month = colony.periods(now)[1]
+        colony.ask(None, month, colony.MONTHLY_STEP, f"All agents reached this month's "
+                   f"{colony.usd(colony.monthly_cap(month))} cap. Approve {colony.usd(colony.MONTHLY_STEP)} more?")
         if complaints.get(None) != why:
             complaints[None] = why
             log(f"not waking anyone: {why}")

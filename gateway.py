@@ -14,6 +14,7 @@ shows the item is edited to say how, where and when it was decided, and loses it
 Setup: a bot from @BotFather, then TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env (`colony doctor` finds the ID).
 """
 
+import html
 import json
 import urllib.error
 import urllib.request
@@ -23,6 +24,7 @@ import colony
 from colony import IST, db, fmt, iso, usd
 
 API = "https://api.telegram.org"
+ITEMS = "\x00"  # in a stored header: where the reports and questions go
 BATCH = timedelta(minutes=2)  # an interruption waits this long for other items to join it
 EDIT_DAYS = 3  # messages older than this are no longer edited
 offset = 0  # the next Telegram update to fetch
@@ -68,17 +70,22 @@ def decided_how(row) -> str:
     return f"{PLACES.get(row['answered_via'], row['answered_via'])}, {at:%a %H:%M}"
 
 
+def e(text) -> str:
+    """Text for a Telegram HTML message: agents' words are escaped, so they can't add formatting or links."""
+    return html.escape(str(text), quote=False)
+
+
 def show(kind: str, row, now: datetime) -> tuple:
     """(text, rows of buttons) for one item as it stands now: answered items say how, and lose their buttons."""
     if kind == "r":
-        return f"{'URGENT from ' if row['urgent'] else 'From '}{row['agent']}: {row['text']}", []
+        return f"{'⚠️ ' if row['urgent'] else '• '}<b>{e(row['agent'])}</b>: {e(row['text']).replace(chr(10), chr(10) + '   ')}", []
     if kind == "q":
-        text = f"#q{row['id']} {row['agent']} asks: {row['question']}"
+        text = f"<b>#q{row['id']}</b> {e(row['agent'])} asks: {e(row['question'])}"
         if row["answer"]:
-            return f"{text}\n→ {row['answer']} ({decided_how(row)})", []
+            return f"{text}\n→ {e(row['answer'])} ({decided_how(row)})", []
         return text, [[{"text": f"#q{row['id']} {option}", "callback_data": f"q:{row['id']}:{n}"}
                        for n, option in enumerate(json.loads(row["options"]), 1)]]
-    text = f"#a{row['id']} {row['question']}"  # a budget approval
+    text = f"<b>#a{row['id']}</b> {e(row['question'])}"  # a budget approval
     if row["answer"]:
         return f"{text}\n→ {'Approved' if row['answer'] == 'approve' else 'Declined'} ({decided_how(row)})", []
     if row["period"] not in colony.periods(now):
@@ -90,19 +97,25 @@ def show(kind: str, row, now: datetime) -> tuple:
 
 
 def render(header: str, items: list, now: datetime) -> tuple:
-    parts, buttons = [header], []
+    """The message as it stands now: the header's first part, reports, what needs an answer, the header's rest."""
+    top, _, rest = (part.strip("\n") for part in header.partition(ITEMS))
+    reports, asks, buttons = [], [], []
     for kind, item_id in items:
         if row := fetch(kind, item_id):
             text, rows = show(kind, row, now)
-            parts.append(text)
+            (reports if kind == "r" else asks).append(text)
             buttons += rows
+    parts = [top] + (["<b>Worth knowing</b>\n" + "\n".join(reports)] if reports else []) + (
+        ["<b>Needs you</b>\n" + "\n\n".join(asks)] if asks else []) + ([rest] if rest else [])
     text = "\n\n".join(parts)
-    return (text if len(text) <= 4000 else text[:3990] + "\n…"), {"inline_keyboard": buttons}  # Telegram's limit
+    if len(text) > 4000:  # Telegram's limit; cut at a line, so no bold tag is left open
+        text = text[:text.rfind("\n", 0, 3900)] + "\n…"
+    return text, {"inline_keyboard": buttons}
 
 
 def send(kind: str, header: str, items: list, now: datetime) -> None:
     text, markup = render(header, items, now)
-    message = call("sendMessage", chat_id=creds()[1], text=text, reply_markup=markup)
+    message = call("sendMessage", chat_id=creds()[1], text=text, reply_markup=markup, parse_mode="HTML")
     db().execute("INSERT INTO telegram VALUES (?, ?, ?, ?, ?, ?)",
                  (message["message_id"], kind, iso(now), header, json.dumps(items), text + json.dumps(markup)))
     db().executemany("UPDATE reports SET sent_at = ? WHERE id = ?", [(iso(now), i) for k, i in items if k == "r"])
@@ -115,7 +128,8 @@ def refresh(now: datetime) -> None:
         if text + json.dumps(markup) == m["shown"]:
             continue
         try:
-            call("editMessageText", chat_id=creds()[1], message_id=m["message_id"], text=text, reply_markup=markup)
+            call("editMessageText", chat_id=creds()[1], message_id=m["message_id"], text=text, reply_markup=markup,
+                 parse_mode="HTML")
         except RuntimeError:  # e.g. the owner deleted it; don't retry every tick
             pass
         db().execute("UPDATE telegram SET shown = ? WHERE message_id = ?", (text + json.dumps(markup), m["message_id"]))
@@ -166,8 +180,8 @@ def interrupt(now: datetime) -> None:
     # Whatever else waits goes along, except reports that aren't urgent: those are for the digest.
     now_urgent = {(k, i) for k, i, _ in urgent}
     items = [(k, i) for k, i, _ in unseen if (k, i) in now_urgent or (not hush and k != "r")]
-    send("interruption", f"colony needs you: {len(items)} item{'s' if len(items) > 1 else ''} "
-                         f"(interruption {used + 1} of {s['max_interruptions_per_day']} today)", items, now)
+    send("interruption", f"<b>colony</b> · interruption {used + 1} of {s['max_interruptions_per_day']} today",
+         items, now)
 
 
 def digest_due(now: datetime) -> bool:
@@ -179,33 +193,36 @@ def digest_due(now: datetime) -> bool:
 
 
 def summary(now: datetime) -> str:
-    """The digest's own text: per agent, its wakes since the last digest, spend and next wake; then the colony."""
+    """The digest's own text, short enough to read on a phone: each agent that woke, in one line (its latest
+    headline); problems, only if there are any; spend. Reports and questions go where ITEMS marks."""
     last = db().execute("SELECT sent_at FROM telegram WHERE kind = 'digest' ORDER BY sent_at DESC LIMIT 1").fetchone()
     since = last["sent_at"] if last else iso(now - timedelta(days=1))
-    lines = [f"colony digest, {now.astimezone(IST):%a %d %b}"]
+    did, problems = [], []
     for name in colony.agents():
         try:
-            cfg = colony.load(name)
-        except (ValueError, OSError) as e:
-            lines.append(f"\n{name}: can't run: {e}")
+            colony.load(name)
+        except (ValueError, OSError) as err:
+            problems.append(f"⚠️ <b>{e(name)}</b> can't run: {e(err)}")
             continue
         runs = db().execute("SELECT * FROM runs WHERE agent = ? AND started_at >= ? AND status != 'running' "
                             "ORDER BY id", (name, since)).fetchall()
-        latest = colony.last_run(name)
-        nxt = (f"next wake {datetime.fromisoformat(latest['next_wake']).astimezone(IST):%a %H:%M}"
-               if latest and latest["next_wake"] else "not woken yet")
-        state = (", disabled after 3 failures in a row" if colony.failures(name) >= colony.MAX_FAILURES
-                 else ", paused" if colony.paused(name) else "")
-        lines.append(f"\n{name}: {usd(sum(r['cost_usd'] for r in runs))} since the last digest "
-                     f"(allowance {usd(cfg['daily_allowance_usd'])}/day), {nxt}{state}")
-        mark = {"ok": "✓", "failed": "✗", "stopped": "$"}
-        lines += [f"  {mark[r['status']]} {r['headline'] or r['error'] or '(no headline)'}" for r in runs] or ["  no wakes"]
-    closed = db().execute("SELECT thread_id FROM closed_threads WHERE closed_at >= ?", (since,)).fetchall()
-    if closed:
-        lines.append("\nClosed at the hop limit: " + ", ".join(f"thread #{t['thread_id']}" for t in closed))
-    month = colony.periods(now)[1]
-    lines.append(f"\nThis month: {usd(colony.spent(month))} of {usd(colony.monthly_cap(month))} for all agents.")
-    return "\n".join(lines)
+        if ok := [r for r in runs if r["status"] == "ok"]:
+            did.append(f"<b>{e(name)}</b> · {e(ok[-1]['headline'] or 'woke')}")
+        if failed := [r for r in runs if r["status"] == "failed"]:
+            problems.append(f"⚠️ <b>{e(name)}</b> failed{f' {len(failed)} times' if len(failed) > 1 else ''}: "
+                            f"{e(failed[-1]['error'] or 'unknown')[:120]}")
+        if any(r["status"] == "stopped" for r in runs):
+            problems.append(f"⚠️ <b>{e(name)}</b> stopped at its daily allowance")
+        if colony.failures(name) >= colony.MAX_FAILURES:
+            problems.append(f"⚠️ <b>{e(name)}</b> is off after {colony.MAX_FAILURES} failures in a row")
+    problems += [f"⚠️ Thread #{t['thread_id']} closed at the hop limit" for t in
+                 db().execute("SELECT thread_id FROM closed_threads WHERE closed_at >= ?", (since,))]
+    month, spent = colony.periods(now)[1], db().execute("SELECT COALESCE(SUM(cost_usd), 0) FROM runs WHERE "
+                                                        "started_at >= ?", (since,)).fetchone()[0]
+    return "\n\n".join([f"<b>colony</b> · {now.astimezone(IST):%a %-d %b}", "\n".join(did) or "No wakes since the last digest.",
+                         ITEMS] + (["\n".join(problems)] if problems else []) + [
+        f"{usd(spent)} spent since the last digest · {usd(colony.spent(month))} of {usd(colony.monthly_cap(month))} "
+        "this month"])
 
 
 def tick(now: datetime) -> None:
@@ -213,7 +230,7 @@ def tick(now: datetime) -> None:
         return
     if digest_due(now):
         items = waiting(now)
-        send("digest", summary(now) + ("" if items else "\n\nNothing waits for you."), items, now)
+        send("digest", summary(now), items, now)
     interrupt(now)
     refresh(now)
 

@@ -401,7 +401,7 @@ def test_the_1_dollar_stop_and_the_50_cent_resume(root, full_price):
     _, [entry] = colony.read_journal(root / "agents/a/journal.md")
     assert "Stopped: today's spend, $1.20" in entry and "(budget stop: sleeps until tomorrow)" in entry
     [ask] = colony.pending(datetime.now(IST))
-    assert ask["question"] == "a: today's spend, $1.20, reached a's allowance of $1.00. Approve $0.50 more for today?"
+    assert ask["question"] == "a reached today's allowance. Approve $0.50 more?"
 
     # The first answer wins; a late second one changes nothing.
     assert colony.answer(ask["id"], True, via="cli")[0]
@@ -451,7 +451,7 @@ def test_the_monthly_cap_pauses_everyone_and_asks_once(root, daemon):
     colonyd.tick(NOW + timedelta(minutes=1))
     assert daemon == []
     [ask] = colony.db().execute("SELECT * FROM approvals").fetchall()
-    assert (ask["agent"], ask["period"]) == (None, "2026-12") and "reached the cap of $40.00" in ask["question"]
+    assert (ask["agent"], ask["period"]) == (None, "2026-12") and "reached this month's $40.00 cap" in ask["question"]
 
     colony.db().execute("UPDATE approvals SET answer = 'approve'")  # the cap is now $50
     colonyd.tick(NOW + timedelta(minutes=2))
@@ -629,12 +629,12 @@ def test_the_interruption_cap_holds(root, telegram):
         add_report("a", f"urgent {n}", urgent=1, created=NOW + timedelta(hours=n))
         gateway.interrupt(NOW + timedelta(hours=n, minutes=3))
     texts = [m["text"] for m in sent(telegram)]
-    assert len(texts) == 3 and "(interruption 3 of 3 today)" in texts[-1]
+    assert len(texts) == 3 and texts[-1].startswith("<b>colony</b> · interruption 3 of 3 today")
     assert "urgent 3" not in "".join(texts)
 
     gateway.tick(NOW + timedelta(days=1, minutes=-25))  # Tuesday 09:35: the fourth goes in the digest
     [digest] = [m["text"] for m in sent(telegram)][3:]
-    assert digest.startswith("colony digest, Tue 08 Dec") and "URGENT from a: urgent 3" in digest
+    assert digest.startswith("<b>colony</b> · Tue 8 Dec") and "⚠️ <b>a</b>: urgent 3" in digest
 
 
 def test_items_that_arrive_together_go_out_as_one_message(root, telegram, as_agent):
@@ -649,7 +649,8 @@ def test_items_that_arrive_together_go_out_as_one_message(root, telegram, as_age
     assert sent(telegram) == []
     gateway.interrupt(NOW + timedelta(minutes=2, seconds=30))
     [message] = sent(telegram)
-    assert f"#a{approval} a: today's spend" in message["text"] and "#q1 b asks: Which feed is canonical?" in message["text"]
+    assert f"<b>Needs you</b>\n<b>#a{approval}</b> a: today's spend" in message["text"]
+    assert "<b>#q1</b> b asks: Which feed is canonical?" in message["text"]
     assert "not urgent" not in message["text"]  # plain reports wait for the digest
     assert [[b["callback_data"] for b in row] for row in message["reply_markup"]["inline_keyboard"]] == [
         [f"a:{approval}:y", f"a:{approval}:n"], ["q:1:1", "q:1:2"]]
@@ -723,12 +724,13 @@ def test_the_digest_comes_once_a_weekday_with_what_each_agent_did(root, telegram
     gateway.tick(NOW.replace(hour=11))  # once a day
     gateway.tick(datetime(2026, 12, 12, 10, 0, tzinfo=IST))  # not on Saturday
     [digest] = sent(telegram)
-    text = digest["text"]
-    assert text.startswith("colony digest, Mon 07 Dec\n\na: $0.0120 since the last digest (allowance $0.25/day), "
-                           "next wake Tue 10:00\n  ✓ Checked prices: no change")
-    assert "b: $0.00 since the last digest" in text and "  ✗ missing write_journal" in text
-    assert "From b: Found a cheaper model" in text and "#q1 a asks: Track Qwen models too?" in text
-    assert "This month: $0.0120 of $40.00 for all agents." in text
+    assert digest["parse_mode"] == "HTML" and digest["text"] == (
+        "<b>colony</b> · Mon 7 Dec\n\n"
+        "<b>a</b> · Checked prices: no change\n\n"
+        "<b>Worth knowing</b>\n• <b>b</b>: Found a cheaper model\n\n"
+        "<b>Needs you</b>\n<b>#q1</b> a asks: Track Qwen models too?\n\n"
+        "⚠️ <b>b</b> failed: missing write_journal\n\n"
+        "$0.0120 spent since the last digest · $0.0120 of $40.00 this month")
     assert colony.db().execute("SELECT sent_at FROM reports").fetchone()[0] is not None
 
 
@@ -849,3 +851,30 @@ def test_agent_details_and_threads(page, as_agent):
     assert "b's secret" in d["journal"]
     assert request(page, f"/api/thread/{msg}", token=page.token)[1][0]["body"] == "the body"
     assert request(page, "/api/agent/..%2Fb", token=page.token)[0] == 400
+
+
+def test_reports_and_headlines_stay_short_and_agent_text_cant_format_telegram(root, as_agent, telegram):
+    as_agent("a")
+    for text in ("x" * 241, "one\ntwo\nthree", "   "):
+        with pytest.raises(ValueError, match="one or two short lines"):
+            colony.report(text)
+    with pytest.raises(ValueError, match="keep it to 100"):
+        colony.write_journal("h" * 101, "entry")
+    colony.report("Qwen <b>4</b> is out\n  & it's  cheaper ")
+    gateway.send("digest", "<b>colony</b>" + gateway.ITEMS, [("r", 1)], NOW)
+    assert sent(telegram)[0]["text"] == ("<b>colony</b>\n\n<b>Worth knowing</b>\n"
+                                         "• <b>a</b>: Qwen &lt;b&gt;4&lt;/b&gt; is out\n   &amp; it's cheaper")
+
+
+def test_the_drawer_lists_and_shows_workspace_files_but_nothing_outside(page, root):
+    workspace = root / "agents/a/workspace"
+    (workspace / "notes").mkdir(parents=True)
+    (workspace / "notes/digest.md").write_text("# Digest\n- item")
+    (workspace / ".env").write_text("KEY=x")
+    (workspace / "out").symlink_to(root / "agents/b/journal.md")
+    status, d = request(page, "/api/agent/a", token=page.token)
+    assert "notes/digest.md" in [f["path"] for f in d["files"]]
+    get = lambda path: request(page, "/api/file/a?t=" + page.token + "&path=" + path)
+    assert get("notes/digest.md") == (200, {"path": "notes/digest.md", "text": "# Digest\n- item"})
+    for path in ("../agent.toml", "../../b/journal.md", "out", ".env", "nope.md"):
+        assert get(path)[0] == 400, path

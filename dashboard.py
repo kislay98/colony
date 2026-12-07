@@ -112,13 +112,46 @@ def state(now: datetime) -> dict:
     }
 
 
-def agent(name: str) -> dict:
-    """The detail drawer: the journal, recent runs and the mailbox."""
+MAX_FILE = 500_000  # bytes of one workspace file the page shows
+
+
+def workspace(name: str) -> str:
     colony.load(name)  # a real agent, and a safe name
+    return os.path.realpath(os.path.join(colony.ROOT, "agents", name, "workspace"))
+
+
+def files(name: str) -> list:
+    """The agent's workspace: what it has made. Newest first."""
+    root, found = workspace(name), []
+    for folder, _, names in os.walk(root):
+        for n in names:
+            full = os.path.join(folder, n)
+            found.append({"path": os.path.relpath(full, root), "size": os.path.getsize(full),
+                          "modified": colony.iso(datetime.fromtimestamp(os.path.getmtime(full), IST))})
+    return sorted(found, key=lambda f: f["modified"], reverse=True)[:100]
+
+
+def read(name: str, path: str) -> dict:
+    """One text file from the agent's workspace, read-only. Nothing outside it, and no keys."""
+    root = workspace(name)
+    full = os.path.realpath(os.path.join(root, path))  # follows .. and symlinks, so neither leads out
+    if os.path.commonpath([root, full]) != root or colony._secret(full) or not os.path.isfile(full):
+        raise ValueError(f"{path} is not a file in {name}'s workspace")
+    with open(full, "rb") as f:
+        data = f.read(MAX_FILE + 1)
+    if b"\0" in data[:1024]:
+        raise ValueError(f"{path} isn't text")
+    text = data[:MAX_FILE].decode("utf-8", "replace")
+    return {"path": os.path.relpath(full, root), "text": text + ("\n…" if len(data) > MAX_FILE else "")}
+
+
+def agent(name: str) -> dict:
+    """The detail drawer: the workspace's files, the journal, recent runs and the mailbox."""
     path = os.path.join(colony.ROOT, "agents", name, "journal.md")
+    found = files(name)
     journal = open(path).read() if os.path.exists(path) else ""
     return {
-        "name": name, "journal": journal[-30_000:],
+        "name": name, "journal": journal[-30_000:], "files": found,
         "runs": [dict(r) for r in db().execute("SELECT * FROM runs WHERE agent = ? ORDER BY id DESC LIMIT 20", (name,))],
         "mail": [dict(m) for m in db().execute("SELECT * FROM messages WHERE sender = ? OR recipient = ? "
                                                "ORDER BY id DESC LIMIT 30", (name, name))],
@@ -139,7 +172,13 @@ def spawn(name: str) -> None:
 
 
 def act(body: dict) -> str:
-    """One button on the page. Returns what the page tells the owner."""
+    """One button on the page. Returns what the page tells the owner, and logs it with colonyd's log."""
+    reply = do(body)
+    print(f"{colony.fmt(datetime.now(IST))} dashboard: {json.dumps(body)} -> {reply}", flush=True)
+    return reply
+
+
+def do(body: dict) -> str:
     action = body.get("action")
     if action in ("approve", "deny"):
         won, row = colony.answer(int(body["id"]), action == "approve", via="dashboard")
@@ -196,6 +235,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, state(datetime.now(IST)))
             if url.path.startswith("/api/agent/"):
                 return self.reply(200, agent(unquote(url.path.removeprefix("/api/agent/"))))
+            if url.path.startswith("/api/file/"):
+                where = parse_qs(url.query).get("path", [""])[0]
+                return self.reply(200, read(unquote(url.path.removeprefix("/api/file/")), where))
             if url.path.startswith("/api/thread/"):
                 return self.reply(200, thread(int(url.path.removeprefix("/api/thread/"))))
             self.reply(404, {"error": "not found"})

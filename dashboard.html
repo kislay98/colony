@@ -301,7 +301,11 @@ async function refresh() {
 async function open_(name) {
   drawer = name;
   const d = await get("/api/agent/" + encodeURIComponent(name)), el = $("drawer");
+  const size = (n) => n >= 1024 ? (n / 1024).toFixed(1) + " KB" : n + " B";
   el.innerHTML = `<div class="between" style="align-items:center"><h2>${esc(d.name)}</h2><button type="button" data-close>Close</button></div>
+    <section><h3 style="font-size:14px;margin-bottom:8px">Files</h3>
+      ${d.files.map((f) => `<button type="button" class="msg" data-file="${esc(f.path)}"><span class="mono small" style="flex:1 1 200px;font-weight:500">${esc(f.path)}</span>
+        <span class="tiny mute">${size(f.size)} · changed ${esc(f.modified.slice(5, 16).replace("T", " "))}</span></button>`).join("") || `<div class="mute small">Nothing in its workspace yet.</div>`}</section>
     <section><h3 style="font-size:14px;margin-bottom:8px">Recent wakes</h3><div style="overflow-x:auto"><table>
       <tr><th>Started</th><th>Status</th><th>Calls</th><th>Cost</th><th>What it achieved</th></tr>
       ${d.runs.map((r) => `<tr><td class="mono">${esc(r.started_at.slice(5, 16).replace("T", " "))}</td><td>${esc(r.status)}</td><td class="mono">${r.calls}</td><td class="mono">${money(r.cost_usd)}</td><td>${esc(r.headline || r.error || "")}</td></tr>`).join("") || `<tr><td colspan="5" class="mute">No wakes yet.</td></tr>`}
@@ -322,6 +326,13 @@ async function openThread(id) {
   el.classList.add("open");
   el.querySelector("[data-close]").focus();
 }
+async function openFile(path) {
+  const f = await get(`/api/file/${encodeURIComponent(drawer)}?path=${encodeURIComponent(path)}`), el = $("drawer");
+  el.innerHTML = `<div class="between" style="align-items:center"><h2 class="mono" style="font-size:15px">${esc(drawer)} / ${esc(f.path)}</h2>
+    <div class="buttons"><button type="button" data-open="${esc(drawer)}">Back</button><button type="button" data-close>Close</button></div></div>
+    <pre>${esc(f.text)}</pre>`;
+  el.querySelector("[data-close]").focus();
+}
 function close_() { drawer = null; $("drawer").classList.remove("open"); }
 
 document.addEventListener("click", (e) => {
@@ -330,6 +341,7 @@ document.addEventListener("click", (e) => {
   if (b.dataset.act) { b.disabled = true; send(JSON.parse(b.dataset.act)); }
   else if (b.dataset.open) open_(b.dataset.open);
   else if (b.dataset.thread) openThread(b.dataset.thread);
+  else if (b.dataset.file) openFile(b.dataset.file);
   else if ("close" in b.dataset) close_();
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("drawer").classList.contains("open")) close_(); });

@@ -65,11 +65,11 @@ Fields left out take the `DEFAULTS` in `colony.py`.
 | Tool | Purpose |
 |---|---|
 | `sleep_until(when, reason)` | Sets the next wake. The daemon clamps it to `min_gap`/`max_gap`/`max_wakes_per_day`, off-peak rules and the budget state, and returns the final time. |
-| `write_journal(headline, entry, notes=None)` | Logs the wake. Optionally replaces the standing notes. |
+| `write_journal(headline, entry, notes=None)` | Logs the wake. The headline (at most 100 characters: what it achieved, not how) is what the owner sees in the digest and on the dashboard. Optionally replaces the standing notes. |
 | `list_agents()` | The directory: names, purposes and `accepts` lines of agents it may message. |
 | `send_message(to, subject, body, wake=False, reply_to=None, attach=None)` | Sends to another agent's mailbox. `reply_to` answers a message (same thread, one more hop); `attach` sends files from the workspace. |
 | `read_mail()` | The agent's unread messages, oldest first, marked as written by other agents. The wake prompt only says how many are waiting and from whom. |
-| `report(text, importance)` | For the owner: `normal` waits for the digest, `urgent` may interrupt. At most 5 a day per agent. It goes to the gateway, never straight to Telegram. |
+| `report(text, importance)` | For the owner: only what is worth their time, never how the agent worked, in one or two short lines (at most 240 characters; longer is refused and the agent rewrites it). `normal` waits for the digest, `urgent` may interrupt. At most 5 a day per agent. It goes to the gateway, never straight to Telegram. |
 | `ask_human(question, options, blocks=False)` | For the owner. Options are 2–4 one-tap choices, `"Yes \| No"`. `blocks=true` (the job can't go on without it) lets it interrupt. It goes to the gateway; the answer arrives in the agent's mailbox, from `owner`. The agent then finishes and sleeps, without waiting. |
 
 **A wake must end with `write_journal` and `sleep_until`.** If either is missing:
@@ -115,7 +115,7 @@ All `report` and `ask_human` calls go through a **gateway** in the daemon. Agent
    - A late second answer is ignored and acknowledged. One approval never adds $0.50 twice.
    - The dashboard only opens on the Mac itself (127.0.0.1), so away from it the owner uses Telegram.
 
-The gateway is plain code, with no model call: the digest lists each wake's own one-line headline. It lives in `gateway.py`; colonyd runs it every tick and waits for button taps (Telegram long polling) between ticks, so a tap is handled at once. Only taps from `TELEGRAM_CHAT_ID` count. Settings are in `colony.toml`. Interrupting items wait 2 minutes so that ones arriving together go out as one message. The decision log is the `questions` table: a repeat of an answered question (same wording, ignoring case, punctuation and option order) gets the old answer at once, and a repeat of a waiting one is merged into it. Merging *similar* questions by meaning is not done.
+The gateway is plain code, with no model call. **Telegram messages are short, for a phone:** the digest is one line per agent that woke (its latest headline), then reports under "Worth knowing", questions under "Needs you", problems only when there are any (failures, budget stops, agents switched off, closed threads), and one spend line. Agent names are bold (HTML); agents' own text is escaped so it can't format or link. It lives in `gateway.py`; colonyd runs it every tick and waits for button taps (Telegram long polling) between ticks, so a tap is handled at once. Only taps from `TELEGRAM_CHAT_ID` count. Settings are in `colony.toml`. Interrupting items wait 2 minutes so that ones arriving together go out as one message. The decision log is the `questions` table: a repeat of an answered question (same wording, ignoring case, punctuation and option order) gets the old answer at once, and a repeat of a waiting one is merged into it. Merging *similar* questions by meaning is not done.
 
 ## Budget rules
 - Each agent has `daily_allowance_usd`, **at most $1.00**. It can be lower.
@@ -169,7 +169,7 @@ The gateway is plain code, with no model call: the digest lists each wake's own 
   - failure count
 - **Timeline:** today's wakes across all agents as bars on a time axis, so overlaps and idle time are visible.
 - **Message map:** which agents messaged which today, with counts. Click to read the thread.
-- **Detail drawer:** per agent, the journal, recent runs (calls, tokens, cost, status) and the mailbox.
+- **Detail drawer:** per agent, its workspace files (what it made; read-only, nothing outside the workspace, no `.env` or keys), recent runs (calls, tokens, cost, status, headline), the mailbox and the journal. Every action taken on the page is logged in `colonyd.log`.
 - **Controls kept small:** wake now, pause/resume, approve +$0.50 or stop, and answers to pending questions with the same one-tap options as Telegram (first answer wins; see "Talking to the owner").
 - **Layout:** a "Needs you" panel, top-row tiles, agent cards, the timeline, a message list and a 7-day spend chart. (`CLAUDE.local.md` may link a design to match.)
 - **Look:** calm and readable. One accent colour for "needs the owner". Numbers easy to scan. Light and dark themes. No clutter.
