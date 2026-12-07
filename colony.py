@@ -3,14 +3,20 @@
     ./colony wake <name>               # one full shift for agents/<name>, now
     ./colony status                    # every agent: state, next wake, failures, last run
     ./colony pause|resume <name|all>   # all = the STOP file
+    ./colony approve|deny <id>         # a budget approval that status lists
     ./colony install|uninstall         # the colonyd scheduler under launchd (colonyd.py)
 
 A shift runs the loop copied from loopsmith (core/agent_local.py) with this agent's model, tools and
 purpose, fenced to agents/<name>/workspace/. It must end with write_journal and sleep_until; if it
 doesn't, colony writes a plain journal note itself, uses the agent's default_next_wake and counts a
 failure. Every wake is a row in colony.db's runs table, which is where colonyd finds next wakes.
+
+Every model call is priced as it happens. Before each of the loop's calls, a wake whose agent has used
+up today's allowance (or all agents this month's cap) stops: its conversation is saved and the owner is
+asked for $0.50 more; an approval resumes it.
 """
 
+import json
 import os
 import re
 import sqlite3
@@ -18,6 +24,7 @@ import sys
 import tomllib
 from datetime import datetime, timedelta, timezone
 from itertools import takewhile
+from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
 from openai import OpenAI
@@ -33,9 +40,13 @@ MAX_RUNNING = 2  # agents awake at once: Ollama Pro runs 3 models at a time, and
 MAX_FAILURES = 3  # failed wakes in a row before colonyd stops waking an agent
 PEAK_UTC = (12, 18)  # Ollama's full-price hours on weekdays, UTC
 BUSY = 3  # exit code of `colony wake` when the agent, or MAX_RUNNING agents, are already awake
+STEP = 0.50  # USD one approval adds to an agent's day
+MONTHLY_STEP = 10.0  # USD one approval adds to this month's cap for all agents
+MAX_ALLOWANCE = 1.00  # the most daily_allowance_usd may be
 DEFAULTS = {"flexible": False, "min_gap": "1h", "max_gap": "30d", "max_wakes_per_day": 1,
             "default_next_wake": "next workday 09:30", "max_calls_per_wake": 50,
-            "work_hours": "09:00-20:00", "weekends": False}
+            "work_hours": "09:00-20:00", "weekends": False, "daily_allowance_usd": 0.25}
+SETTINGS = {"monthly_agents_cap_usd": 40.0}  # colony.toml overrides these
 
 # The loop's own versions, kept so every wake wraps these and never a previous wake's wrapper.
 _TOOLS, _IMPLEMENTATIONS, _secret, _sandboxed = loop.TOOLS, loop.IMPLEMENTATIONS, loop.secret, loop.sandboxed
@@ -44,6 +55,14 @@ shift: dict = {}  # this wake's agent, config and start, and what write_journal 
 
 class Busy(Exception):
     """The agent is already awake, or MAX_RUNNING agents are."""
+
+
+class OverBudget(Exception):
+    """Today's allowance (monthly=False) or this month's cap for all agents (monthly=True) is used up."""
+
+    def __init__(self, why: str, monthly: bool):
+        super().__init__(why)
+        self.monthly = monthly
 
 
 # ---------------------------------------------------------------- time and money
@@ -145,6 +164,12 @@ def db() -> sqlite3.Connection:
             started_at TEXT NOT NULL, ended_at TEXT, next_wake TEXT,   -- ISO 8601 in IST
             calls INTEGER DEFAULT 0, input INTEGER DEFAULT 0, cached INTEGER DEFAULT 0, output INTEGER DEFAULT 0,
             cost_usd REAL DEFAULT 0, error TEXT)""")
+        con.execute("""CREATE TABLE IF NOT EXISTS approvals (
+            id INTEGER PRIMARY KEY, agent TEXT,          -- NULL: the monthly cap for all agents
+            period TEXT NOT NULL,                        -- the day (YYYY-MM-DD) or month (YYYY-MM) it is for
+            amount REAL NOT NULL, question TEXT NOT NULL, asked_at TEXT NOT NULL,
+            answer TEXT, answered_at TEXT, answered_via TEXT,   -- approve or stop; the first answer wins
+            run_id INTEGER, conversation TEXT, resumed_run INTEGER)""")  # the stopped wake, saved to resume
         _dbs[path] = con
     return _dbs[path]
 
@@ -206,6 +231,125 @@ def wakes_on(name: str, day) -> int:
                         (name, day.isoformat())).fetchone()[0]
 
 
+# ---------------------------------------------------------------- budget and approvals
+
+
+def usd(x: float) -> str:
+    """Money for people: cents, or four decimals below a dime so small spends don't read as $0.00."""
+    return f"${x:.2f}" if x >= 0.10 or x == 0 else f"${x:.4f}"
+
+
+def settings() -> dict:
+    path = os.path.join(ROOT, "colony.toml")
+    if not os.path.exists(path):
+        return SETTINGS
+    with open(path, "rb") as f:
+        return SETTINGS | tomllib.load(f)
+
+
+def periods(now: datetime) -> tuple:
+    """(day, month) as approvals and spend are keyed: local midnight starts a new day."""
+    local = now.astimezone(IST)
+    return local.date().isoformat(), local.strftime("%Y-%m")
+
+
+def spent(prefix: str, name=None) -> float:
+    """USD spent by runs started in a day or month (a prefix of started_at), by one agent or all."""
+    return db().execute("SELECT COALESCE(SUM(cost_usd), 0) FROM runs WHERE substr(started_at, 1, ?) = ? "
+                        "AND (? IS NULL OR agent = ?)", (len(prefix), prefix, name, name)).fetchone()[0]
+
+
+def approved(agent, period: str) -> int:
+    return db().execute("SELECT COUNT(*) FROM approvals WHERE agent IS ? AND period = ? AND answer = 'approve'",
+                        (agent, period)).fetchone()[0]
+
+
+def over_monthly(now: datetime):
+    """Why no agent may spend more this month, or None."""
+    month = periods(now)[1]
+    used, cap = spent(month), settings()["monthly_agents_cap_usd"] + MONTHLY_STEP * approved(None, month)
+    return f"this month's spend for all agents, {usd(used)}, reached the cap of {usd(cap)}" if used >= cap else None
+
+
+def over_allowance(name: str, cfg: dict, now: datetime):
+    """Why the agent may not spend more today, or None."""
+    day = periods(now)[0]
+    used, allowance = spent(day, name), cfg["daily_allowance_usd"] + STEP * approved(name, day)
+    return f"today's spend, {usd(used)}, reached {name}'s allowance of {usd(allowance)}" if used >= allowance else None
+
+
+def ask(agent, period: str, amount: float, question: str, run_id=None, conversation=None) -> int:
+    """A pending approval for the owner; one per agent (or the month) and period, the newest stopped wake saved."""
+    row = db().execute("SELECT id FROM approvals WHERE agent IS ? AND period = ? AND answer IS NULL",
+                       (agent, period)).fetchone()
+    if row:
+        if conversation:
+            db().execute("UPDATE approvals SET run_id = ?, conversation = ? WHERE id = ?",
+                         (run_id, conversation, row["id"]))
+        return row["id"]
+    return db().execute("INSERT INTO approvals (agent, period, amount, question, asked_at, run_id, conversation) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?)", (agent, period, amount, question, iso(datetime.now(IST)),
+                                                         run_id, conversation)).lastrowid
+
+
+def pending(now: datetime) -> list:
+    """Unanswered approvals that still apply: today's, and this month's cap."""
+    return db().execute("SELECT * FROM approvals WHERE answer IS NULL AND period IN (?, ?) ORDER BY id",
+                        periods(now)).fetchall()
+
+
+def answer(approval_id: int, approve: bool, via: str) -> tuple:
+    """Answer an approval. The first answer wins: returns (won, the approval as it now stands)."""
+    row = db().execute("SELECT * FROM approvals WHERE id = ?", (approval_id,)).fetchone()
+    if row is None:
+        raise ValueError(f"no approval #{approval_id}")
+    if row["period"] not in periods(datetime.now(IST)):
+        raise ValueError(f"approval #{approval_id} was for {row['period']}; it no longer applies")
+    won = db().execute("UPDATE approvals SET answer = ?, answered_at = ?, answered_via = ? WHERE id = ? AND "
+                       "answer IS NULL", ("approve" if approve else "stop", iso(datetime.now(IST)), via,
+                                          approval_id)).rowcount == 1
+    return won, db().execute("SELECT * FROM approvals WHERE id = ?", (approval_id,)).fetchone()
+
+
+def resumable(name: str, now: datetime):
+    """Today's approved approval whose stopped wake hasn't been resumed yet, or None."""
+    return db().execute("SELECT * FROM approvals WHERE agent = ? AND period = ? AND answer = 'approve' AND "
+                        "conversation IS NOT NULL AND resumed_run IS NULL ORDER BY id LIMIT 1",
+                        (name, periods(now)[0])).fetchone()
+
+
+def metered(client, name: str, cfg: dict, run_id: int):
+    """The model client as the loop sees it. It prices every call as it happens and keeps the run's row current;
+    before each of the loop's own calls (the call boundary) it raises OverBudget once a budget is used up."""
+    price = prices()[cfg["model"]]
+    totals = {"calls": 0, "input": 0, "cached": 0, "output": 0, "cost": 0.0}
+
+    def create(**kw):
+        # Only calls offering tools are the loop's; the reviewer's and summariser's are small, and stopping one
+        # would leave a tool call without its result in the saved conversation.
+        if "tools" in kw:
+            now = datetime.now(IST)
+            if why := over_monthly(now):
+                raise OverBudget(why, monthly=True)
+            if why := over_allowance(name, cfg, now):
+                raise OverBudget(why, monthly=False)
+        response = client.chat.completions.create(**kw)
+        totals["calls"] += 1
+        if u := getattr(response, "usage", None):
+            details = getattr(u, "prompt_tokens_details", None)
+            n = {"input": u.prompt_tokens, "output": u.completion_tokens,
+                 "cached": (getattr(details, "cached_tokens", None) if details else None) or 0}
+            for k, v in n.items():
+                totals[k] += v
+            totals["cost"] += cost(n, price, datetime.now(IST))
+        db().execute("UPDATE runs SET calls = ?, input = ?, cached = ?, output = ?, cost_usd = ? WHERE id = ?",
+                     (totals["calls"], totals["input"], totals["cached"], totals["output"], round(totals["cost"], 6),
+                      run_id))
+        return response
+
+    return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+
+
 # ---------------------------------------------------------------- agents and journal
 
 
@@ -227,6 +371,8 @@ def load(name: str) -> dict:
         cfg = DEFAULTS | tomllib.load(f)
     if cfg["model"] not in prices():
         raise ValueError(f"{cfg['model']} has no price in prices.toml, so its spend can't be tracked")
+    if not 0 <= cfg["daily_allowance_usd"] <= MAX_ALLOWANCE:
+        raise ValueError(f"daily_allowance_usd must be between 0 and {MAX_ALLOWANCE:.2f}; approvals add the rest")
     unknown = set(cfg["tools"]) - {t["function"]["name"] for t in _TOOLS}
     if unknown:
         raise ValueError(f"unknown tools in agent.toml: {', '.join(sorted(unknown))}")
@@ -327,30 +473,28 @@ def env_key(name: str) -> str:
     return key
 
 
-def finish(name: str, cfg: dict, run_id: int, start: datetime, done: dict, error=None, spent=None) -> None:
+def finish(name: str, cfg: dict, run_id: int, start: datetime, done: dict, error=None, stopped=None) -> None:
     """End a wake: append its journal entry, settle the next wake and close its run row. What the agent didn't
-    record in `done` colony fills in, and the wake counts as failed. colonyd calls this for wakes that died."""
-    spent = spent or {}
+    record in `done` colony fills in, and the wake counts as failed; a budget stop (`stopped`, the reason) counts
+    as neither ok nor failed. colonyd calls this for wakes that died."""
     missing = [tool for key, tool in (("journal", "write_journal"), ("next", "sleep_until")) if key not in done]
     headline, entry, notes = done.get("journal") or (
         f"No journal entry: {error or 'the wake ended without write_journal'}"[:200],
         "colony wrote this note; the agent didn't.", None)
     t, reason = done.get("next") or (clamp(name, cfg, parse_when(cfg["default_next_wake"], start), start),
                                      "default_next_wake: the wake ended without sleep_until")
-    # shortcut: off-peak is judged once, at the end of the wake; per-call pricing comes with the budget stop (step 3).
-    usd = cost(spent, prices()[cfg["model"]], datetime.now(IST))
-    usage = (f"{spent.get('calls', 0)} calls, {spent.get('input', 0):,} in ({spent.get('cached', 0):,} cached) / "
-             f"{spent.get('output', 0):,} out, ${usd:.4f}")
+    run = db().execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()  # metered() kept the totals current
+    usage = (f"{run['calls']} calls, {run['input']:,} in ({run['cached']:,} cached) / {run['output']:,} out, "
+             f"${run['cost_usd']:.4f}")
     journal = os.path.join(ROOT, "agents", name, "journal.md")
     old_notes, entries = read_journal(journal)
     entries.append(f"## {fmt(start)}: {headline}\n{entry}\n\nNext wake: {fmt(t)} ({reason}). {usage}.")
     save_journal(journal, old_notes if notes is None else notes, entries)
-    problem = error or (f"missing {' and '.join(missing)}" if missing else None)
-    db().execute("UPDATE runs SET status = ?, ended_at = ?, next_wake = ?, calls = ?, input = ?, cached = ?, "
-                 "output = ?, cost_usd = ?, error = ? WHERE id = ?",
-                 ("failed" if problem else "ok", iso(datetime.now(IST)), iso(t), spent.get("calls", 0),
-                  spent.get("input", 0), spent.get("cached", 0), spent.get("output", 0), round(usd, 6), problem, run_id))
-    for tool in missing:
+    problem = stopped or error or (f"missing {' and '.join(missing)}" if missing else None)
+    status = "stopped" if stopped else "failed" if problem else "ok"
+    db().execute("UPDATE runs SET status = ?, ended_at = ?, next_wake = ?, error = ? WHERE id = ?",
+                 (status, iso(datetime.now(IST)), iso(t), problem, run_id))
+    for tool in [] if stopped else missing:
         print(f"[{name}] missing {tool}: colony filled it in")
     print(f"[{name}] {headline}\n[{name}] next wake {fmt(t)}; {usage}")
     if error:
@@ -392,50 +536,104 @@ def wake(name: str, client=None) -> list:
     user = (f"Your purpose, set by your owner (you can't change it):\n{cfg['purpose'].strip()}\n\n"
             f"It is now {fmt(start)}.{late} If you don't call sleep_until, you wake at {fmt(fallback)}.")
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    saved = resumable(name, start)
+    if saved:  # a wake stopped at the allowance earlier today, and the owner approved more: carry on from there
+        conversation = json.loads(saved["conversation"])
+        messages = conversation["messages"] + [{"role": "user", "content": (
+            f"Your owner approved ${saved['amount']:.2f} more for today, so this wake carries on where it stopped. "
+            "End it as usual with write_journal and sleep_until.")}]
+        db().execute("UPDATE approvals SET resumed_run = ? WHERE id = ?", (run_id, saved["id"]))
 
-    print(f"[{name}] awake at {fmt(start)} ({cfg['model']}), working in {workspace}")
-    error, cwd = None, os.getcwd()
-    loop.spent.clear()
+    print(f"[{name}] {'resumed' if saved else 'awake'} at {fmt(start)} ({cfg['model']}), working in {workspace}")
+    error, stop, cwd = None, None, os.getcwd()
     try:
         if client is None:
             key = env_key(name)
             os.environ["OLLAMA_API_KEY"] = key  # web_search and web_fetch bill the same key; commands never see it
             client = OpenAI(base_url=loop.BASE_URL, api_key=key)
         # Point the copied loop at this agent.
-        loop.client, loop.MODEL, loop.MAX_STEPS = client, cfg["model"], cfg["max_calls_per_wake"]
+        loop.client, loop.MODEL, loop.MAX_STEPS = metered(client, name, cfg, run_id), cfg["model"], cfg["max_calls_per_wake"]
         allowed = set(cfg["tools"]) | ({"bash"} if "run_bash" in cfg["tools"] else set())
         loop.TOOLS = [t for t in _TOOLS if t["function"]["name"] in allowed] + COLONY_TOOLS
         loop.IMPLEMENTATIONS = {k: v for k, v in _IMPLEMENTATIONS.items() if k in allowed} | {
             "write_journal": write_journal, "sleep_until": sleep_until}
         fence(workspace)
         loop.web_urls.clear()
+        if saved:
+            loop.web_urls.update(conversation["web_urls"])  # links found before the stop stay fetchable
         os.chdir(workspace)  # the loop fences writes and commands to the current folder
         loop.run_turn(messages)
+    except OverBudget as e:  # raised at a call boundary, so the conversation is whole and can be saved
+        stop = e
     except (Exception, KeyboardInterrupt) as e:  # a bad key, the API down, Ctrl-C: the journal still records the wake
         error = f"{type(e).__name__}: {e}"
         shift["error"] = error
     finally:
         os.chdir(cwd)
-    finish(name, cfg, run_id, start, shift, error, dict(loop.spent))
+    if stop:
+        stop_for_budget(name, cfg, run_id, start, messages, stop)
+    else:
+        finish(name, cfg, run_id, start, shift, error)
     return messages
+
+
+def stop_for_budget(name: str, cfg: dict, run_id: int, start: datetime, messages: list, stop: OverBudget) -> None:
+    """A wake that used up a budget: a journal note, sleep until tomorrow, and a question for the owner. At the
+    agent's own allowance the conversation is saved, and approving more today resumes it."""
+    now = datetime.now(IST)
+    day, month = periods(now)
+    if stop.monthly:
+        ask(None, month, MONTHLY_STEP, f"All agents: {stop}. Approve ${MONTHLY_STEP:.2f} more for this month?")
+        note = "Stopped at the monthly cap for all agents. The owner has been asked; the agent sleeps until tomorrow."
+    else:
+        conversation = json.dumps({"messages": messages, "web_urls": sorted(loop.web_urls)})
+        ask(name, day, STEP, f"{name}: {stop}. Approve ${STEP:.2f} more for today?", run_id, conversation)
+        note = (f"Stopped at today's allowance. The conversation is saved: if the owner approves ${STEP:.2f} more "
+                "today, this wake resumes where it stopped; otherwise the agent sleeps until tomorrow.")
+    tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    done = {"journal": (f"Stopped: {stop}"[:200], note, None),
+            "next": (clamp(name, cfg, tomorrow, start), "budget stop: sleeps until tomorrow")}
+    finish(name, cfg, run_id, start, done, stopped=str(stop))
 
 
 # ---------------------------------------------------------------- the CLI
 
 
 def status() -> None:
+    now = datetime.now(IST)
+    day, month = periods(now)
     running = {r["agent"] for r in awake()}
+    asks = pending(now)
+    waiting = {a["agent"] for a in asks}
     stopped = os.path.exists(os.path.join(ROOT, "STOP"))
-    print(f"{'agent':<16}{'state':<10}{'next wake':<26}{'fails':<7}last run")
+    print(f"{'agent':<16}{'state':<10}{'today':<16}{'next wake':<26}{'fails':<7}last run")
     for name in agents():
-        last, fails = last_run(name), failures(name)
-        state = ("awake" if name in running else "paused" if stopped or paused(name)
+        cfg, last, fails = load(name), last_run(name), failures(name)
+        state = ("awake" if name in running else "waiting" if name in waiting else "paused" if stopped or paused(name)
                  else "disabled" if fails >= MAX_FAILURES else "asleep")
+        today = f"{usd(spent(day, name))}/{usd(cfg['daily_allowance_usd'] + STEP * approved(name, day))}"
         nxt = fmt(datetime.fromisoformat(last["next_wake"])) if last and last["next_wake"] else "first allowed time"
         ran = f"{last['started_at'][:16].replace('T', ' ')} {last['status']} ${last['cost_usd']:.4f}" if last else "never"
-        print(f"{name:<16}{state:<10}{nxt:<26}{fails:<7}{ran}")
+        print(f"{name:<16}{state:<10}{today:<16}{nxt:<26}{fails:<7}{ran}")
+    cap = settings()["monthly_agents_cap_usd"] + MONTHLY_STEP * approved(None, month)
+    print(f"\nThis month, all agents: {usd(spent(month))} of {usd(cap)}")
+    for a in asks:
+        print(f"Waiting for you, #{a['id']}: {a['question']}  ./colony approve {a['id']}  |  ./colony deny {a['id']}")
     if stopped:
         print("STOP is set, so every agent is paused: ./colony resume all")
+
+
+def decide(approval_id: str, approve: bool) -> None:
+    won, row = answer(int(approval_id), approve, via="cli")
+    if not won:
+        print(f"Already answered: {row['answer']} via {row['answered_via']} at {row['answered_at'][11:16]}. "
+              "This answer is ignored.")
+    elif not approve:
+        print("Stopped for today." if row["agent"] else "Agents stay paused for this month.")
+    elif row["agent"]:
+        print(f"Approved: {row['agent']} gets ${row['amount']:.2f} more today and resumes at colonyd's next check.")
+    else:
+        print(f"Approved: this month's cap rises by ${row['amount']:.2f}; agents wake again as scheduled.")
 
 
 def set_paused(target: str, on: bool) -> None:
@@ -458,8 +656,11 @@ def main(args: list) -> None:
             status()
         elif len(args) == 2 and args[0] in ("pause", "resume"):
             set_paused(args[1], args[0] == "pause")
+        elif len(args) == 2 and args[0] in ("approve", "deny") and args[1].isdigit():
+            decide(args[1], args[0] == "approve")
         else:
-            sys.exit("usage: colony wake <name> | status | pause <name|all> | resume <name|all> | install | uninstall")
+            sys.exit("usage: colony wake <name> | status | pause|resume <name|all> | approve|deny <id> | "
+                     "install | uninstall")
     except Busy as e:
         print(f"colony: {e}", file=sys.stderr)
         sys.exit(BUSY)

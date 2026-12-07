@@ -1,9 +1,10 @@
 """colonyd: wakes each agent when it is due. launchd keeps it running (./colony install).
 
 Every TICK seconds it reaps finished wakes, closes wakes whose process died, then starts agents that are
-due, inside their working hours, not paused or disabled, at most MAX_RUNNING at a time. Each agent has
-one next wake (its latest run's next_wake), so a wake missed while the Mac slept runs once, not once per
-missed slot. The STOP file in the colony folder pauses everything.
+due, inside their working hours, not paused, disabled or over budget, at most MAX_RUNNING at a time. Each
+agent has one next wake (its latest run's next_wake), so a wake missed while the Mac slept runs once, not
+once per missed slot. An approval after a budget stop makes the agent due at once, to resume. The STOP
+file in the colony folder, or this month's cap for all agents, pauses everything.
 
     python3 colonyd.py                       # run in the foreground (what launchd runs)
     python3 colonyd.py install|uninstall     # or ./colony install|uninstall
@@ -69,6 +70,14 @@ def tick(now: datetime) -> None:
     # 3. Start what is due.
     if os.path.exists(os.path.join(colony.ROOT, "STOP")):
         return
+    if why := colony.over_monthly(now):  # the global guard: nobody wakes until the owner approves more
+        colony.ask(None, colony.periods(now)[1], colony.MONTHLY_STEP,
+                   f"All agents: {why}. Approve ${colony.MONTHLY_STEP:.2f} more for this month?")
+        if complaints.get(None) != why:
+            complaints[None] = why
+            log(f"not waking anyone: {why}")
+        return
+    complaints.pop(None, None)
     ours = {p.pid for p, _ in children.values()}
     running = colony.awake()
     busy = len(children) + sum(1 for r in running if r["pid"] not in ours)  # counts manual `colony wake`s too
@@ -86,8 +95,12 @@ def tick(now: datetime) -> None:
                 log(f"{name}: not woken: {e}")
             continue
         complaints.pop(name, None)
+        if colony.over_allowance(name, cfg, now):  # wait for an approval, or tomorrow
+            continue
         last = colony.last_run(name)
         due = datetime.fromisoformat(last["next_wake"]) if last and last["next_wake"] else now  # new: wake when allowed
+        if colony.resumable(name, now):  # approved after a budget stop: resume today, whatever the next wake says
+            due = now
         if due <= now and colony.next_allowed(cfg, now) == now:
             log(f"{name}: waking, due {fmt(due)}")
             children[name] = (spawn(name), now)

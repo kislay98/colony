@@ -1,0 +1,5 @@
+# Settings for the whole colony. A setting left out takes its default from SETTINGS in colony.py.
+
+# USD per month for all agents together. Reaching it pauses every agent and asks the owner;
+# each approval adds $10 for the rest of the month.
+monthly_agents_cap_usd = 40.0

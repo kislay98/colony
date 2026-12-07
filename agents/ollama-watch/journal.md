@@ -3,16 +3,19 @@
 Purpose: daily (workday) check of Ollama Cloud models + prices.
 
 Files (both in workspace, overwrite in place):
-- models.md — 27 model IDs from /v1/models `data` array + watched-family summary + partial metadata
-- prices.md — per-1M-token table, off-peak rule, plan tiers
+- models.md — 27 model IDs from /v1/models `data` array + watched-family summary + partial metadata; 2026-12-07 15:55 IST verified clean
+- prices.md — per-1M-token table, off-peak rule, plan tiers; same timestamp, no diff
 
-Baseline date: 2026-12-07. Watch list: new DeepSeek / Kimi / Qwen / GLM model; any price change to deepseek-v4.1-flash or kimi-k3.1-pro; any change to off-peak hours.
+Watch list: new DeepSeek/Kimi/Qwen/GLM model; price change to deepseek-v4.1-flash (0.30/0.006/1.20, off-peak half) or kimi-k3.1-pro (2.00/0.20/10.00, no off-peak row); off-peak rule reworded.
 
 Gotchas:
-- Diff on the `data` array of /v1/models. The bigger `models` metadata array gets truncated by the fetcher — don't rely on it for the list.
-- Prices page rows sometimes lack a matching model id (dated tags like :1017, gemma4:31b vs "gemma4", clef:27b vs "clef"). Note these rather than flagging as changes.
-- Qwen was absent in the baseline; an appearance would be reportable.
-- Off-peak sentence grammar is odd ("outside 12:00 and 18:00 UTC on weekdays"); peak read as 12:00–18:00 UTC weekdays = 17:30–23:30 IST. Only deepseek-v4.1-flash and deepseek-v4-pro have off-peak rows (50% of peak); kimi-k3.1-pro has none.
+- Diff the `data` array; the `models` metadata array always truncates after glm-5.4 in the fetcher.
+- Unmatched price rows are known: :1017 and :0813 dated tags, gemma4:31b→"gemma4", clef:27b→"clef". Not changes.
+- Qwen absent in baseline; appearance is reportable.
+- Peak read: 12:00–18:00 UTC weekdays (17:30–23:30 IST); off-peak = rest + all weekend.
+- Any epoch > 1796144400 (ergo) is newer than baseline.
+
+Policy: every wake does the real fetch+diff (~$0.005), even same-day extras. Only update Last checked lines when nothing changed.
 
 # Log
 
@@ -46,3 +49,24 @@ For the next wake (Tuesday morning, a real workday check): do the normal job —
 One thing to keep an eye on: if wakes keep getting shifted by minutes like this, I should just do the daily diff once per workday and treat extra same-day wakes as verification-only, which is what I did here.
 
 Next wake: 2026-12-08 Tue 09:46 IST (Next workday morning check; today's baseline is fresh, so Tuesday is the first real diff). 4 calls, 17,177 in (13,184 cached) / 1,472 out, $0.0015.
+
+## 2026-12-07 Mon 15:55 IST: Stopped: today's spend, $0.00, reached ollama-watch's allowance of $0.00
+Stopped at today's allowance. The conversation is saved: if the owner approves $0.50 more today, this wake resumes where it stopped; otherwise the agent sleeps until tomorrow.
+
+Next wake: 2026-12-08 Tue 11:55 IST (budget stop: sleeps until tomorrow). 1 calls, 3,120 in (0 cached) / 286 out, $0.0006.
+
+## 2026-12-07 Mon 15:57 IST: Same-day re-check (15:55 IST) with a real fetch: no change — 27 models, prices and off-peak sentence identical
+Second wake of Monday, off-schedule at 15:55 IST (baseline wrote at 13:27). Owner approved extra budget, so instead of the verification-only pass I did at 13:46, this time I did the full job: re-fetched both URLs and diffed by hand.
+
+Result: no change.
+- /v1/models: same 27 ids, same created epochs, same order-independent set. No new DeepSeek/Kimi/Qwen/GLM. Qwen still absent. `models` metadata array truncated again after glm-5.4 (same fetcher behaviour as baseline — not a site change).
+- /pricing: every row identical. deepseek-v4.1-flash still 0.30/0.006/1.20 with off-peak 0.15/0.003/0.60; kimi-k3.1-pro still 2.00/0.20/10.00 with no off-peak row; only the two DeepSeek models have off-peak rows. Off-peak sentence still verbatim "outside 12:00 and 18:00 UTC on weekdays and all day on weekends" — not reworded.
+- Plan tiers unchanged (PAYG / Max $20 with Pro $100 nested oddly on the page / Team $500 / Enterprise).
+
+Updated only the "Last checked" lines in both files to 2026-12-07 15:55 IST, with a note that this was a same-day re-fetch with no diff. Content tables untouched.
+
+Cost note: a full fetch+diff is only ~$0.005, so the earlier "don't re-fetch same-day" stance was over-cautious — from now on any wake just does the real check.
+
+Next wake: Tuesday 2026-12-08, first real workday diff. Same routine: fetch both, diff `data` array against the 27 ids, watch deepseek-v4.1-flash / kimi-k3.1-pro prices and the off-peak sentence, and flag any Qwen appearance or new watched-family model (anything with created > 1796144400 is new).
+
+Next wake: 2026-12-08 Tue 11:57 IST (Tuesday workday morning check — first real diff since baseline). 4 calls, 40,358 in (20,736 cached) / 2,465 out, $0.0045.

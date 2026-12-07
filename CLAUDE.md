@@ -124,7 +124,8 @@ One cheap model call (DeepSeek) may write the digest summary. Everything else in
 - **Each approval adds $0.50** and resumes the saved conversation. The agent asks again at the next threshold (e.g. $1.50, then $2.00).
 - **Stop or no answer:** the daemon writes the journal note itself (no model call) and the agent sleeps until tomorrow. The day resets at local midnight.
 - **Batching:** approval requests from several agents that hit their limits near the same time arrive as one message.
-- **Global guard:** many agents at $1/day would use up Ollama Pro's $60 monthly credit in days (10 agents × $1 = $10/day). Keep a month-to-date total for all agents. At `monthly_agents_cap_usd` (default $40), pause everything and ask the owner.
+- **Global guard:** many agents at $1/day would use up Ollama Pro's $60 monthly credit in days (10 agents × $1 = $10/day). Keep a month-to-date total for all agents. At `monthly_agents_cap_usd` (default $40, set in `colony.toml`), pause everything and ask the owner; each approval adds $10 for the rest of the month.
+- **How it works:** `metered()` in `colony.py` prices every call as it happens and keeps the run's row current. Before each of the loop's calls it checks both budgets and stops the wake there, so the saved conversation is always whole. Pending questions live in the `approvals` table (one ID each, first answer wins); until the gateway and dashboard exist, answer them with `colony status` and `colony approve|deny <id>`. An approval made outside working hours resumes when they start, the same day only.
 - **Scale for reference:** measured DeepSeek V4.1 Flash tasks cost $0.001–0.04, so $1/day is generous for DeepSeek. Kimi K3.1 Pro is about 19x more.
 
 ## Ollama specifics
@@ -188,7 +189,7 @@ One cheap model call (DeepSeek) may write the digest summary. Everything else in
 ## Build order (fake-model tests first, then one real run)
 1. **Repo and core.** Copied core, `agent.toml`/journal, `colony wake <name>` running one full shift end to end. **Done.**
 2. **Daemon.** Schedule clamps, missed-wake rule, failures, `runs` table, launchd install. **Done** (`colonyd.py`).
-3. **Budget.** Allowance stop at the call boundary, saved conversation, approve +$0.50 and resume, global guard.
+3. **Budget.** Allowance stop at the call boundary, saved conversation, approve +$0.50 and resume, global guard. **Done.**
 4. **Mailboxes.** Permissions, wake-on-message, hop limit, attachments.
 5. **Gateway.** Telegram digest, interruption cap, grouped questions, decision log, quiet hours.
 6. **Dashboard.**

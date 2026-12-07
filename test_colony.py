@@ -25,9 +25,9 @@ max_wakes_per_day = 5
 NOW = datetime(2026, 12, 7, 10, 0, tzinfo=IST)  # a Monday, inside working hours, off-peak
 
 
-def fake_client(*turns, gate="SANDBOX\nfine"):
+def fake_client(*turns, gate="SANDBOX\nfine", usage=(1000, 800, 100)):
     """A scripted model. Each turn is a list of (tool, args) calls, or a string for the final reply.
-    Calls without tools are the shell-command reviewer, which answers `gate`."""
+    Calls without tools are the shell-command reviewer, which answers `gate`. usage: tokens in, cached, out."""
     sent, script = [], list(turns)
 
     def create(model, messages, tools=None):
@@ -40,8 +40,8 @@ def fake_client(*turns, gate="SANDBOX\nfine"):
         else:
             calls = [NS(id=f"c{i}", function=NS(name=n, arguments=json.dumps(a))) for i, (n, a) in enumerate(turn)]
             msg = NS(content=None, tool_calls=calls, model_dump=lambda **_: {"role": "assistant", "content": ""})
-        usage = NS(prompt_tokens=1000, completion_tokens=100, prompt_tokens_details=NS(cached_tokens=800))
-        return NS(choices=[NS(message=msg)], usage=usage)
+        tokens = NS(prompt_tokens=usage[0], completion_tokens=usage[2], prompt_tokens_details=NS(cached_tokens=usage[1]))
+        return NS(choices=[NS(message=msg)], usage=tokens)
 
     return NS(chat=NS(completions=NS(create=create))), sent
 
@@ -364,3 +364,98 @@ def test_a_wake_that_dies_before_recording_itself_counts_as_failed(root, daemon)
     colonyd.tick(NOW + timedelta(minutes=1))
     assert colony.last_run("a")["error"].startswith("the wake failed before starting (exit 1)")
     assert daemon == ["a"]  # not respawned every tick: its next wake is the default
+
+
+# ---------------------------------------------------------------- budget
+
+BIG = (50_000_000, 50_000_000, 0)  # tokens per call: $0.30 at full price, all cached so the
+# loop's own limit of 200k full-price tokens a wake doesn't stop it first
+
+
+@pytest.fixture
+def full_price(monkeypatch):
+    monkeypatch.setattr(colony, "off_peak", lambda t: False)
+
+
+def writes(n):
+    return [[("write_file", {"path": f"f{i}.txt", "content": "x"})] for i in range(n)]
+
+
+def test_the_1_dollar_stop_and_the_50_cent_resume(root, full_price):
+    (root / "agents/a/agent.toml").write_text(AGENT_TOML.format(name="a") + "daily_allowance_usd = 1.0\n")
+    colony.wake("a", client=fake_client(*writes(6), usage=BIG)[0])
+
+    # $0.30 a call: four calls reach $1.20, and the fifth is stopped before it is made.
+    run = colony.last_run("a")
+    assert (run["status"], run["calls"], run["cost_usd"]) == ("stopped", 4, 1.2)
+    assert run["error"] == "today's spend, $1.20, reached a's allowance of $1.00"
+    _, [entry] = colony.read_journal(root / "agents/a/journal.md")
+    assert "Stopped: today's spend, $1.20" in entry and "(budget stop: sleeps until tomorrow)" in entry
+    [ask] = colony.pending(datetime.now(IST))
+    assert ask["question"] == "a: today's spend, $1.20, reached a's allowance of $1.00. Approve $0.50 more for today?"
+
+    # The first answer wins; a late second one changes nothing.
+    assert colony.answer(ask["id"], True, via="cli")[0]
+    won, row = colony.answer(ask["id"], False, via="telegram")
+    assert not won and (row["answer"], row["answered_via"]) == ("approve", "cli")
+    assert colony.over_allowance("a", colony.load("a"), datetime.now(IST)) is None  # $1.20 of $1.50
+
+    # The saved conversation carries on, and stops again at the next threshold, $1.50, asking again.
+    client, sent = fake_client(*writes(3), usage=BIG)
+    colony.wake("a", client=client)
+    resumed = sent[0]["messages"]
+    assert [m["content"] for m in resumed if m["role"] == "tool"] == [f"Wrote 1 chars to f{i}.txt" for i in range(4)]
+    assert resumed[-1]["content"].startswith("Your owner approved $0.50 more for today")
+    run = colony.last_run("a")
+    assert (run["status"], run["calls"], run["error"]) == ("stopped", 1, "today's spend, $1.50, reached a's allowance of $1.50")
+    [again] = colony.pending(datetime.now(IST))
+    assert again["id"] != ask["id"] and colony.resumable("a", datetime.now(IST)) is None
+
+
+def test_a_wake_stops_at_the_monthly_cap(root, full_price):
+    other = add_run("b", started=datetime.now(IST))
+    colony.db().execute("UPDATE runs SET cost_usd = 39.9 WHERE id = ?", (other,))
+    colony.wake("a", client=fake_client(*writes(3), usage=BIG)[0])  # $39.90 + $0.30 crosses $40
+    run = colony.last_run("a")
+    assert (run["status"], run["calls"]) == ("stopped", 1) and "reached the cap of $40.00" in run["error"]
+    [ask] = colony.pending(datetime.now(IST))
+    assert ask["agent"] is None and ask["conversation"] is None and ask["amount"] == 10
+
+
+def test_colonyd_skips_an_agent_over_its_allowance_until_an_approval_resumes_it(root, daemon):
+    colony.set_paused("b", True)
+    stopped = add_run("a", "stopped", next_wake=NOW + timedelta(days=1), started=NOW - timedelta(hours=1))
+    colony.db().execute("UPDATE runs SET cost_usd = 0.30 WHERE id = ?", (stopped,))  # the default allowance is $0.25
+    colonyd.tick(NOW)
+    assert daemon == []
+
+    approval = colony.ask("a", "2026-12-07", 0.5, "more?", stopped, json.dumps({"messages": [], "web_urls": []}))
+    colony.db().execute("UPDATE approvals SET answer = 'approve' WHERE id = ?", (approval,))
+    colonyd.tick(NOW + timedelta(minutes=1))
+    assert daemon == ["a"]  # due at once, though its next wake is tomorrow
+
+
+def test_the_monthly_cap_pauses_everyone_and_asks_once(root, daemon):
+    run = add_run("a", started=NOW - timedelta(days=2))
+    colony.db().execute("UPDATE runs SET cost_usd = 40 WHERE id = ?", (run,))
+    colonyd.tick(NOW)
+    colonyd.tick(NOW + timedelta(minutes=1))
+    assert daemon == []
+    [ask] = colony.db().execute("SELECT * FROM approvals").fetchall()
+    assert (ask["agent"], ask["period"]) == (None, "2026-12") and "reached the cap of $40.00" in ask["question"]
+
+    colony.db().execute("UPDATE approvals SET answer = 'approve'")  # the cap is now $50
+    colonyd.tick(NOW + timedelta(minutes=2))
+    assert daemon == ["a", "b"]
+
+
+def test_an_allowance_over_one_dollar_is_refused(root):
+    (root / "agents/a/agent.toml").write_text(AGENT_TOML.format(name="a") + "daily_allowance_usd = 1.5\n")
+    with pytest.raises(ValueError, match="between 0 and 1.00"):
+        colony.load("a")
+
+
+def test_an_old_approval_cant_be_answered(root):
+    old = colony.ask("a", "2020-01-01", 0.5, "more?")
+    with pytest.raises(ValueError, match="no longer applies"):
+        colony.answer(old, True, via="cli")
