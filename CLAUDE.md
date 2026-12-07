@@ -182,6 +182,13 @@ One cheap model call (DeepSeek) may write the digest summary. Everything else in
 4. **Gateway settings:** digest time, maximum interruptions a day, quiet hours, weekends on or off.
 5. **`monthly_agents_cap_usd`** (default $40).
 
+Answered Dec 7 2026:
+1. `colony` (github.com/kislay98/colony, public by choice).
+2. `ollama-watch` ($0.10/day: Ollama models and prices) and `research-scout` ($0.25/day: news on coding-agent models and techniques), both DeepSeek V4.1 Flash, each may message the other, no `run_bash`. More agents to come from Kislay.
+3. Telegram later, at build step 5.
+4. The defaults above: digest weekdays 09:30 IST, 3 interruptions a day, quiet 20:00–09:00 IST and weekends (budget approvals excepted).
+5. $40.
+
 ## Build order (fake-model tests first, then one real run)
 1. **Repo and core.** Repo setup, copied core, `agent.toml`/journal, `colony wake <name>` running one full shift end to end.
 2. **Daemon.** Schedule clamps, missed-wake rule, failures, `runs` table, launchd install.

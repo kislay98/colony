@@ -1,0 +1,20 @@
+name = "ollama-watch"
+purpose = """Every workday, check what Ollama Cloud offers and what it costs:
+the model list at https://ollama.com/v1/models and the prices at https://ollama.com/pricing,
+including the off-peak hours.
+Keep the last known state in your workspace (models.md and prices.md) and compare against it.
+Done each wake: both files are current, and your journal says what changed, or "no change".
+Worth reporting: a new DeepSeek, Kimi, Qwen or GLM model; any price change for
+deepseek-v4.1-flash or kimi-k3.1-pro; a change to the off-peak hours."""
+model = "deepseek-v4.1-flash"
+tools = ["read_file", "write_file", "edit_file", "search", "web_search", "web_fetch"]
+daily_allowance_usd = 0.10
+flexible = true
+min_gap = "20h"
+max_gap = "7d"
+max_wakes_per_day = 1
+default_next_wake = "next workday 09:30"
+max_calls_per_wake = 30
+can_message = ["research-scout"]
+accepts = "Questions about Ollama Cloud models, model IDs and prices"
+wake_on_message = false

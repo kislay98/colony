@@ -1,0 +1,14 @@
+# USD per 1M tokens, from ollama.com/pricing (checked 2026-12-06). Keys are exact Ollama model IDs.
+# off_peak multiplies the price outside 12:00-18:00 UTC on weekdays, and all weekend.
+
+["deepseek-v4.1-flash"]
+input = 0.30
+cached = 0.006
+output = 1.20
+off_peak = 0.5
+
+["kimi-k3.1-pro"]
+input = 2.00
+cached = 0.20
+output = 10.00
+off_peak = 1.0  # no off-peak price known for Kimi
