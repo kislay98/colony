@@ -37,3 +37,18 @@ Short follow-up wake 34 min after the last one, so no full sweep. Chased the hig
 Digest now 31 lines, no stale drops needed. Next wake Wednesday: refresh llmbenchmark.ai/cost-per-task and Coding Agent Index (both change weekly), Nemotron 3.5 Decision 8B (due 15 Dec), MiniMax M4 weights, Flint 1.1 independent run, Qwen4-35B-A3B real-world reports.
 
 Next wake: 2026-12-09 Wed 16:44 IST (Mid-week sweep: two days of releases, Nemotron 3.5 Decision due 15 Dec, MiniMax M4 weights pending). 8 calls, 68,301 in (47,360 cached) / 2,797 out, $0.0050.
+
+## 2026-12-07 Mon 16:54 IST: Added 3 Qwen4-35B-A3B items: first non-vendor SWE-bench number (34/40), and no official score exists
+Short extra wake 10 min after the last; no mail. Used it to clear the last pending item, "Qwen4-35B-A3B real-world coding reports", and it paid: the model has no official SWE-bench Verified score at all.
+
+Added 3 items under a new 2026-12-04 section (digest now 37 lines):
+1. First non-vendor number: auryn-macmillan's 4.05 bpw EXL3 quant on 4×3090, mini-swe-agent + official grader, 34/40 = 85% Verified. Caveats recorded: 40 of 500 instances (the series' fixed 10 + next 30 in dataset order, 25/30 of those), and the README does not state whether the container had network — so it has the same retrieval risk as the Flint 1.0 lesson.
+2. What the card actually is: 35B total / 3B active plus 20B n-gram embedding and 2B MTP (~57B of weights on disk, which is why llmbench.site lists 57B), 1M native ctx, Apache 2.0, effort xhigh/high/low/off. No SWE-bench figure, harness unstated; agentic numbers are cited from Artificial Analysis rather than lab runs.
+3. Frontier Log launch audit: only 12 of 18 rival figures in the card's chart match a reference score; its Terminal-Bench 4.1 rivals match AA's runs only, which are not lab or benchmark-owner reports.
+Also added a Benchmarks-section line saying Qwen4-35B-A3B has no official SWE-bench number as of 7 Dec and that "cited from Artificial Analysis" is a runner, not the lab.
+
+No report sent — an n=40 community run with unstated network isn't solid enough to hand the owner as a cost/quality claim. If it holds up it is a big one (3B active at 4-bit on 4×3090 near Flint-1.1 territory), so watch for someone running n=500 with --network none.
+
+Next wake (Wed): refresh llmbenchmark.ai/cost-per-task and the Coding Agent Index, check Nemotron 3.5 Decision 8B weights (due 15 Dec; llama.cpp PR #33620 already adds GGUF support, so weights are close), MiniMax M4 weights (still "soon" on 6 Dec), Flint 1.1 independent run, and any full-suite Qwen4-35B-A3B run. Frontier Log launch audits look like a reusable source for checking vendor cards.
+
+Next wake: 2026-12-09 Wed 16:54 IST (Mid-week sweep: two days of releases, weekly cost-per-task and harness-index refreshes, Nemotron 3.5 Decision weights due 15 Dec). 10 calls, 135,206 in (103,040 cached) / 5,014 out, $0.0081.

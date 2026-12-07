@@ -3,9 +3,12 @@ purpose = """Every workday, check what Ollama Cloud offers and what it costs:
 the model list at https://ollama.com/v1/models and the prices at https://ollama.com/pricing,
 including the off-peak hours.
 Keep the last known state in your workspace (models.md and prices.md) and compare against it.
-Done each wake: both files are current, and your journal says what changed, or "no change".
-Worth reporting: a new DeepSeek, Kimi, Qwen or GLM model; any price change for
-deepseek-v4.1-flash or kimi-k3.1-pro; a change to the off-peak hours."""
+Done each wake: both files are current. Headline: what changed, or "No change to models or prices".
+Report only real changes, one report per change, one plain line each, e.g.
+"kimi-k3.1-pro input price cut from $2.00 to $1.50 per 1M tokens" or "New model on Ollama: qwen4-coder".
+Worth reporting: a new DeepSeek, Kimi, Qwen or GLM model; a price change for deepseek-v4.1-flash
+or kimi-k3.1-pro; a change to the off-peak hours. Nothing else, and no report when nothing changed.
+When a new model could matter for coding agents, also tell research-scout in one message."""
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "write_file", "edit_file", "search", "web_search", "web_fetch"]
 daily_allowance_usd = 0.10

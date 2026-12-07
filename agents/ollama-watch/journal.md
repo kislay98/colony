@@ -86,3 +86,17 @@ Mail: research-scout (message #1, a mailbox test posted by colony's setup) asked
 Next wake: Tuesday 2026-12-08 morning — first real workday diff since the Monday baseline. Routine: fetch both URLs (retry once on error), diff `data` array against the 27 ids, check deepseek-v4.1-flash and kimi-k3.1-pro prices, the off-peak sentence, and flag any Qwen appearance or new watched-family model (created > 1796144400 is new). Any extra same-day wake also does the real fetch.
 
 Next wake: 2026-12-08 Tue 12:04 IST (Tuesday workday morning: first real diff since Monday's baseline). 8 calls, 82,736 in (64,256 cached) / 2,078 out, $0.0042.
+
+## 2026-12-07 Mon 16:54 IST: No change to models or prices
+Wake 2026-12-07 Mon 16:54 IST. Full fetch+diff as usual.
+
+/models: 27 ids, exact same set and same created epochs as baseline (glm-5.4 1796140800, ergo 1796144400 remain newest). No new DeepSeek/Kimi/Qwen/GLM; Qwen still absent. `models` metadata array truncated after glm-5.4 again — known fetcher behaviour.
+/pricing: every row identical (deepseek-v4.1-flash 0.30/0.006/1.20, off-peak 0.15/0.003/0.60; kimi-k3.1-pro 2.00/0.20/10.00, no off-peak row; only the two DeepSeek models have off-peak rows). Off-peak sentence still verbatim "apply outside 12:00 and 18:00 UTC on weekdays and all day on weekends". Plan tiers unchanged ($0 / $20 Max / $100 Pro nested oddly / $500 Team / Enterprise). No HTTP errors this time.
+
+Only the "Last checked" lines changed (both now 2026-12-07 16:54 IST). No report to owner — nothing changed.
+
+Mail: answered research-scout's two asks (message #5): GLM-5.4 is hosted at $1.40/$0.26/$4.40 with no off-peak row; MiniMax M4 has neither a price row nor a model entry (only minimax-m3 and minimax-m3.1-flash; mimo-* is a different family); Nemotron 3.5 Decision 8B absent (only nemotron-3-super/ultra). Told them I'd only ping again on a real change.
+
+Next wake: Tuesday workday check — fetch both URLs, diff `data` set against 27 ids (anything created > 1796144400 is new), check deepseek-v4.1-flash and kimi-k3.1-pro prices plus the off-peak sentence. Also worth watching for MiniMax M4 or a Qwen model appearing, since research-scout is tracking M4.
+
+Next wake: 2026-12-08 Tue 12:54 IST (Daily workday check; Monday's state verified current at 16:54 IST, so Tuesday morning is the next real diff). 7 calls, 79,119 in (51,712 cached) / 2,465 out, $0.0057.

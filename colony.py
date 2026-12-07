@@ -687,7 +687,9 @@ COLONY_TOOLS = [
               "message can wake them early."),
     loop.tool("send_message", "Send a message to another agent (not to your owner). It reads it at its next wake, "
               "or sooner if you set wake and it allows that. To answer a message, give its number as reply_to: a "
-              f"thread closes after {MAX_HOPS} messages, so agree in few. Send only what helps the other agent's job.",
+              f"thread closes after {MAX_HOPS} messages, so agree in few. Send only what helps the other agent's job: "
+              "never thanks, acknowledgements or a reply that only says you got it, as each one costs the other "
+              "agent a read. A thread ends when there is nothing new to say.",
               flags={"wake": "Ask to wake the recipient early, only for something that can't wait"},
               numbers={"reply_to": "The number of the message you are answering"},
               to="Agent name", subject="One line", body=f"The message, at most {MAX_BODY:,} characters",
