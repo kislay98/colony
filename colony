@@ -1,7 +1,7 @@
 #!/bin/sh
-# colony CLI: wake <name> | status | pause|resume <name|all> | install | uninstall
+# colony CLI: wake <name> | status | pause|resume <name|all> | approve|deny|answer | install | uninstall | doctor
 dir=$(dirname "$0")
 case "$1" in
-  install|uninstall) exec python3 "$dir/colonyd.py" "$1" ;;
+  install|uninstall|doctor) exec python3 "$dir/colonyd.py" "$1" ;;
   *) exec python3 "$dir/colony.py" "$@" ;;
 esac

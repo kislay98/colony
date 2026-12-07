@@ -1,0 +1,255 @@
+"""gateway: the one channel to the owner, a Telegram bot kept quiet. colonyd calls tick() and poll().
+
+What reaches the owner:
+- One digest a day (weekdays at digest_time): what each agent achieved since the last digest, spend against
+  allowances and the month's cap, failures and closed threads, next wakes, reports, and everything still
+  waiting for an answer, each with its one-tap buttons.
+- At most max_interruptions_per_day other messages, for all agents together, only for budget approvals, urgent
+  reports and questions that block an agent's job. Nothing interrupts in quiet hours or at weekends, except
+  budget approvals if budget_approvals_in_quiet_hours. Items that arrive within BATCH of each other go out as
+  one message. Everything else waits for the digest.
+Answers work here and with `colony approve|deny|answer`. The first answer wins, and every Telegram message that
+shows the item is edited to say how, where and when it was decided, and loses its buttons.
+
+Setup: a bot from @BotFather, then TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env (`colony doctor` finds the ID).
+"""
+
+import json
+import urllib.error
+import urllib.request
+from datetime import datetime, time, timedelta
+
+import colony
+from colony import IST, db, fmt, iso, usd
+
+API = "https://api.telegram.org"
+BATCH = timedelta(minutes=2)  # an interruption waits this long for other items to join it
+EDIT_DAYS = 3  # messages older than this are no longer edited
+offset = 0  # the next Telegram update to fetch
+
+
+def creds():
+    """(token, chat ID) from .env, or None until Telegram is set up."""
+    token, chat = colony.env_value("TELEGRAM_BOT_TOKEN"), colony.env_value("TELEGRAM_CHAT_ID")
+    return (token, chat) if token and chat else None
+
+
+def call(method: str, **payload):
+    """One Bot API call. Errors never carry the URL, which holds the token."""
+    request = urllib.request.Request(f"{API}/bot{colony.env_value('TELEGRAM_BOT_TOKEN')}/{method}",
+                                     data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=payload.get("timeout", 0) + 20) as response:
+            body = json.load(response)
+    except urllib.error.HTTPError as e:  # Telegram explains what went wrong in the body
+        try:
+            body = json.loads(e.read())
+        except ValueError:
+            body = {"description": f"HTTP {e.code}"}
+    except OSError as e:
+        raise RuntimeError(f"Telegram {method} failed: {type(e).__name__}") from None
+    if not body.get("ok"):
+        raise RuntimeError(f"Telegram {method}: {body.get('description', 'failed')}")
+    return body["result"]
+
+
+# ---------------------------------------------------------------- what a message shows
+
+PLACES = {"cli": "in the terminal", "Telegram": "on Telegram", "dashboard": "on the dashboard"}
+
+
+def fetch(kind: str, item_id: int):
+    table = {"a": "approvals", "q": "questions", "r": "reports"}[kind]
+    return db().execute(f"SELECT * FROM {table} WHERE id = ?", (item_id,)).fetchone()
+
+
+def decided_how(row) -> str:
+    at = datetime.fromisoformat(row["answered_at"]).astimezone(IST)
+    return f"{PLACES.get(row['answered_via'], row['answered_via'])}, {at:%a %H:%M}"
+
+
+def show(kind: str, row, now: datetime) -> tuple:
+    """(text, rows of buttons) for one item as it stands now: answered items say how, and lose their buttons."""
+    if kind == "r":
+        return f"{'URGENT from ' if row['urgent'] else 'From '}{row['agent']}: {row['text']}", []
+    if kind == "q":
+        text = f"#q{row['id']} {row['agent']} asks: {row['question']}"
+        if row["answer"]:
+            return f"{text}\n→ {row['answer']} ({decided_how(row)})", []
+        return text, [[{"text": f"#q{row['id']} {option}", "callback_data": f"q:{row['id']}:{n}"}
+                       for n, option in enumerate(json.loads(row["options"]), 1)]]
+    text = f"#a{row['id']} {row['question']}"  # a budget approval
+    if row["answer"]:
+        return f"{text}\n→ {'Approved' if row['answer'] == 'approve' else 'Declined'} ({decided_how(row)})", []
+    if row["period"] not in colony.periods(now):
+        return f"{text}\n→ No answer in time, so nothing changed.", []
+    more, stop = (f"+{usd(row['amount'])}", "Stop for today") if row["agent"] else (
+        f"+{usd(row['amount'])} this month", "Stay paused")
+    return text, [[{"text": f"#a{row['id']} {more}", "callback_data": f"a:{row['id']}:y"},
+                   {"text": f"#a{row['id']} {stop}", "callback_data": f"a:{row['id']}:n"}]]
+
+
+def render(header: str, items: list, now: datetime) -> tuple:
+    parts, buttons = [header], []
+    for kind, item_id in items:
+        if row := fetch(kind, item_id):
+            text, rows = show(kind, row, now)
+            parts.append(text)
+            buttons += rows
+    text = "\n\n".join(parts)
+    return (text if len(text) <= 4000 else text[:3990] + "\n…"), {"inline_keyboard": buttons}  # Telegram's limit
+
+
+def send(kind: str, header: str, items: list, now: datetime) -> None:
+    text, markup = render(header, items, now)
+    message = call("sendMessage", chat_id=creds()[1], text=text, reply_markup=markup)
+    db().execute("INSERT INTO telegram VALUES (?, ?, ?, ?, ?, ?)",
+                 (message["message_id"], kind, iso(now), header, json.dumps(items), text + json.dumps(markup)))
+    db().executemany("UPDATE reports SET sent_at = ? WHERE id = ?", [(iso(now), i) for k, i in items if k == "r"])
+
+
+def refresh(now: datetime) -> None:
+    """Edit every recent message whose items changed, answered anywhere or expired, so it shows the outcome."""
+    for m in db().execute("SELECT * FROM telegram WHERE sent_at >= ?", (iso(now - timedelta(days=EDIT_DAYS)),)).fetchall():
+        text, markup = render(m["header"], json.loads(m["items"]), now)
+        if text + json.dumps(markup) == m["shown"]:
+            continue
+        try:
+            call("editMessageText", chat_id=creds()[1], message_id=m["message_id"], text=text, reply_markup=markup)
+        except RuntimeError:  # e.g. the owner deleted it; don't retry every tick
+            pass
+        db().execute("UPDATE telegram SET shown = ? WHERE message_id = ?", (text + json.dumps(markup), m["message_id"]))
+
+
+# ---------------------------------------------------------------- when to send
+
+
+def waiting(now: datetime) -> list:
+    """Everything the owner hasn't answered or seen: today's approvals (and the month's), questions, unsent reports."""
+    return ([("a", r["id"]) for r in colony.pending(now)]
+            + [("q", r["id"]) for r in db().execute("SELECT id FROM questions WHERE answer IS NULL ORDER BY id")]
+            + [("r", r["id"]) for r in db().execute("SELECT id FROM reports WHERE sent_at IS NULL ORDER BY id")])
+
+
+def seen(now: datetime) -> set:
+    rows = db().execute("SELECT items FROM telegram WHERE sent_at >= ?", (iso(now - timedelta(days=EDIT_DAYS)),))
+    return {tuple(item) for r in rows for item in json.loads(r["items"])}
+
+
+def interrupts(kind: str, row) -> bool:
+    return kind == "a" or (kind == "q" and row["blocks"]) or (kind == "r" and row["urgent"])
+
+
+def quiet(now: datetime) -> bool:
+    s, local = colony.settings(), now.astimezone(IST)
+    if local.weekday() >= 5 and s["quiet_on_weekends"]:
+        return True
+    start, end = [time.fromisoformat(hm) for hm in s["quiet_hours"].split("-")]
+    return (local.time() >= start or local.time() < end) if start > end else start <= local.time() < end
+
+
+def interrupt(now: datetime) -> None:
+    """Send one message outside the digest if something can't wait, the day's interruptions allow it, and it isn't
+    quiet hours. Wait BATCH after the first such item, so items that arrive close together go out together."""
+    s, shown, hush = colony.settings(), seen(now), quiet(now)
+    unseen = [(k, i, row) for k, i in waiting(now) if (k, i) not in shown and (row := fetch(k, i))]
+    urgent = [(k, i, row) for k, i, row in unseen if interrupts(k, row)
+              and not (hush and not (k == "a" and s["budget_approvals_in_quiet_hours"]))]
+    if not urgent:
+        return
+    if now - min(datetime.fromisoformat(row["created_at" if k == "r" else "asked_at"]) for k, _, row in urgent) < BATCH:
+        return
+    used = db().execute("SELECT COUNT(*) FROM telegram WHERE kind = 'interruption' AND substr(sent_at, 1, 10) = ?",
+                        (colony.periods(now)[0],)).fetchone()[0]
+    if used >= s["max_interruptions_per_day"]:
+        return  # the rest waits for the digest
+    # Whatever else waits goes along, except reports that aren't urgent: those are for the digest.
+    now_urgent = {(k, i) for k, i, _ in urgent}
+    items = [(k, i) for k, i, _ in unseen if (k, i) in now_urgent or (not hush and k != "r")]
+    send("interruption", f"colony needs you: {len(items)} item{'s' if len(items) > 1 else ''} "
+                         f"(interruption {used + 1} of {s['max_interruptions_per_day']} today)", items, now)
+
+
+def digest_due(now: datetime) -> bool:
+    s, local = colony.settings(), now.astimezone(IST)
+    if (local.weekday() >= 5 and not s["digest_on_weekends"]) or local.time() < time.fromisoformat(s["digest_time"]):
+        return False
+    return not db().execute("SELECT 1 FROM telegram WHERE kind = 'digest' AND substr(sent_at, 1, 10) = ?",
+                            (colony.periods(now)[0],)).fetchone()
+
+
+def summary(now: datetime) -> str:
+    """The digest's own text: per agent, its wakes since the last digest, spend and next wake; then the colony."""
+    last = db().execute("SELECT sent_at FROM telegram WHERE kind = 'digest' ORDER BY sent_at DESC LIMIT 1").fetchone()
+    since = last["sent_at"] if last else iso(now - timedelta(days=1))
+    lines = [f"colony digest, {now.astimezone(IST):%a %d %b}"]
+    for name in colony.agents():
+        try:
+            cfg = colony.load(name)
+        except (ValueError, OSError) as e:
+            lines.append(f"\n{name}: can't run: {e}")
+            continue
+        runs = db().execute("SELECT * FROM runs WHERE agent = ? AND started_at >= ? AND status != 'running' "
+                            "ORDER BY id", (name, since)).fetchall()
+        latest = colony.last_run(name)
+        nxt = (f"next wake {datetime.fromisoformat(latest['next_wake']).astimezone(IST):%a %H:%M}"
+               if latest and latest["next_wake"] else "not woken yet")
+        state = (", disabled after 3 failures in a row" if colony.failures(name) >= colony.MAX_FAILURES
+                 else ", paused" if colony.paused(name) else "")
+        lines.append(f"\n{name}: {usd(sum(r['cost_usd'] for r in runs))} since the last digest "
+                     f"(allowance {usd(cfg['daily_allowance_usd'])}/day), {nxt}{state}")
+        mark = {"ok": "✓", "failed": "✗", "stopped": "$"}
+        lines += [f"  {mark[r['status']]} {r['headline'] or r['error'] or '(no headline)'}" for r in runs] or ["  no wakes"]
+    closed = db().execute("SELECT thread_id FROM closed_threads WHERE closed_at >= ?", (since,)).fetchall()
+    if closed:
+        lines.append("\nClosed at the hop limit: " + ", ".join(f"thread #{t['thread_id']}" for t in closed))
+    month = colony.periods(now)[1]
+    lines.append(f"\nThis month: {usd(colony.spent(month))} of {usd(colony.monthly_cap(month))} for all agents.")
+    return "\n".join(lines)
+
+
+def tick(now: datetime) -> None:
+    if not creds():
+        return
+    if digest_due(now):
+        items = waiting(now)
+        send("digest", summary(now) + ("" if items else "\n\nNothing waits for you."), items, now)
+    interrupt(now)
+    refresh(now)
+
+
+# ---------------------------------------------------------------- answers from Telegram
+
+
+def press(data: str) -> str:
+    """Act on a button: 'a:<id>:y|n' or 'q:<id>:<option>'. Returns what Telegram shows the owner."""
+    try:
+        kind, item_id, choice = data.split(":")
+        if kind == "a":
+            won, row = colony.answer(int(item_id), choice == "y", via="Telegram")
+            outcome = "Approved" if row["answer"] == "approve" else "Declined"
+        else:
+            won, row = colony.answer_question(int(item_id), int(choice), via="Telegram")
+            outcome = row["answer"]
+    except ValueError as e:  # gone, expired or malformed
+        return str(e)
+    return outcome if won else f"Already answered: {outcome} ({decided_how(row)}). This tap is ignored."
+
+
+def poll(wait: int) -> None:
+    """Wait up to `wait` seconds for button taps and act on them: colonyd's pause between ticks."""
+    global offset
+    chat = creds()[1]
+    for update in call("getUpdates", offset=offset, timeout=wait, allowed_updates=["callback_query"]):
+        offset = update["update_id"] + 1
+        if not (tap := update.get("callback_query")):
+            continue
+        if str(tap.get("message", {}).get("chat", {}).get("id")) != str(chat):  # only the owner's chat decides
+            reply = "This bot only takes answers from its owner."
+        else:
+            reply = press(tap.get("data", ""))
+        try:
+            call("answerCallbackQuery", callback_query_id=tap["id"], text=reply[:200])
+        except RuntimeError:  # too old to answer, e.g. after a restart
+            pass
+    refresh(datetime.now(IST))

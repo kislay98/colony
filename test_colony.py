@@ -13,6 +13,7 @@ import pytest
 
 import colony
 import colonyd
+import gateway
 from colony import IST, loop, parse_when
 
 AGENT_TOML = """name = "{name}"
@@ -130,7 +131,7 @@ def test_a_full_shift(root):
 
     first = sent[0]
     assert first["tools"] == ["read_file", "search", "write_file", "run_bash", "write_journal", "sleep_until",
-                              "list_agents", "send_message", "read_mail"]
+                              "list_agents", "send_message", "read_mail", "report", "ask_human"]
     assert first["messages"][1]["content"].startswith("Your purpose, set by your owner (you can't change it):\nTest agent.")
     assert "this is your first wake" in first["messages"][0]["content"]
 
@@ -580,3 +581,174 @@ def test_mail_sent_with_wake_doesnt_wake_an_agent_that_doesnt_allow_it(root, dae
     add_mail("b", "a", wake=1, created=NOW - timedelta(minutes=1))
     colonyd.tick(NOW)
     assert daemon == []
+
+
+# ---------------------------------------------------------------- the gateway (Telegram faked)
+
+
+@pytest.fixture
+def telegram(root, monkeypatch):
+    """The gateway with a fake Bot API. .calls: every (method, payload); .updates: getUpdates results to return."""
+    fake = NS(calls=[], updates=[], ids=iter(range(100, 1000)))
+
+    def call(method, **payload):
+        fake.calls.append((method, payload))
+        if method == "sendMessage":
+            return {"message_id": next(fake.ids)}
+        if method == "getUpdates":
+            return fake.updates.pop(0) if fake.updates else []
+        return True
+
+    monkeypatch.setattr(gateway, "call", call)
+    monkeypatch.setattr(gateway, "offset", 0)
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "test-token")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
+    return fake
+
+
+def sent(fake, method="sendMessage"):
+    return [p for m, p in fake.calls if m == method]
+
+
+def add_report(agent, text, urgent=0, created=NOW):
+    return colony.db().execute("INSERT INTO reports (agent, text, urgent, created_at) VALUES (?, ?, ?, ?)",
+                               (agent, text, urgent, colony.iso(created))).lastrowid
+
+
+def tap(update_id, data, chat=42):
+    return {"update_id": update_id, "callback_query": {"id": f"tap{update_id}", "data": data,
+                                                       "message": {"chat": {"id": chat}}}}
+
+
+def test_the_interruption_cap_holds(root, telegram):
+    for n in range(4):  # four urgent reports, an hour apart
+        add_report("a", f"urgent {n}", urgent=1, created=NOW + timedelta(hours=n))
+        gateway.interrupt(NOW + timedelta(hours=n, minutes=3))
+    texts = [m["text"] for m in sent(telegram)]
+    assert len(texts) == 3 and "(interruption 3 of 3 today)" in texts[-1]
+    assert "urgent 3" not in "".join(texts)
+
+    gateway.tick(NOW + timedelta(days=1, minutes=-25))  # Tuesday 09:35: the fourth goes in the digest
+    [digest] = [m["text"] for m in sent(telegram)][3:]
+    assert digest.startswith("colony digest, Tue 08 Dec") and "URGENT from a: urgent 3" in digest
+
+
+def test_items_that_arrive_together_go_out_as_one_message(root, telegram, as_agent):
+    approval = colony.ask("a", "2026-12-07", 0.5, "a: today's spend reached its allowance. Approve $0.50 more?")
+    colony.db().execute("UPDATE approvals SET asked_at = ?", (colony.iso(NOW),))
+    as_agent("b")
+    colony.ask_human("Which feed is canonical?", "Old | New", blocks=True)
+    colony.db().execute("UPDATE questions SET asked_at = ?", (colony.iso(NOW + timedelta(minutes=1)),))
+    add_report("b", "not urgent", created=NOW)
+
+    gateway.interrupt(NOW + timedelta(minutes=1, seconds=30))  # still waiting for more to arrive
+    assert sent(telegram) == []
+    gateway.interrupt(NOW + timedelta(minutes=2, seconds=30))
+    [message] = sent(telegram)
+    assert f"#a{approval} a: today's spend" in message["text"] and "#q1 b asks: Which feed is canonical?" in message["text"]
+    assert "not urgent" not in message["text"]  # plain reports wait for the digest
+    assert [[b["callback_data"] for b in row] for row in message["reply_markup"]["inline_keyboard"]] == [
+        [f"a:{approval}:y", f"a:{approval}:n"], ["q:1:1", "q:1:2"]]
+
+
+def test_quiet_hours_hold_everything_but_budget_approvals(root, telegram):
+    evening = NOW.replace(hour=21)
+    add_report("a", "the feed is down", urgent=1, created=evening)
+    gateway.interrupt(evening + timedelta(minutes=5))
+    assert sent(telegram) == []
+    colony.ask("a", "2026-12-07", 0.5, "a: Approve $0.50 more?")
+    colony.db().execute("UPDATE approvals SET asked_at = ?", (colony.iso(evening),))
+    gateway.interrupt(evening + timedelta(minutes=5))
+    [message] = sent(telegram)
+    assert "Approve $0.50 more?" in message["text"] and "the feed is down" not in message["text"]
+
+
+def test_the_decision_log_answers_a_repeat_question(root, as_agent):
+    as_agent("a")
+    qid = int(re.search(r"#q(\d+)", colony.ask_human("Report bills under $5?", "Yes | No"))[1])
+    assert colony.ask_human("Report bills under $5?", "Yes | No") == f"Already asked (#q{qid}); the answer will arrive in your mailbox."
+    assert colony.answer_question(qid, 2, via="Telegram")[0]
+
+    again = colony.ask_human("report bills under $5", "No | Yes")  # case, punctuation and order don't matter
+    assert again.startswith(f"Your owner already decided this (#q{qid}") and again.endswith(": No. Act on that.")
+    assert colony.db().execute("SELECT COUNT(*) FROM questions").fetchone()[0] == 1
+    [mail] = colony.unread("a")
+    assert mail["sender"] == "owner" and "Your owner chose: No" in mail["body"]
+    as_agent("a")
+    assert "from your owner" in colony.read_mail()
+
+
+def test_a_tap_answers_first_and_later_taps_are_ignored(root, telegram):
+    today = colony.periods(datetime.now(IST))[0]
+    approval = colony.ask("a", today, 0.5, "a: Approve $0.50 more for today?")
+    gateway.send("interruption", "colony needs you: 1 item", [("a", approval)], datetime.now(IST))
+    telegram.updates.append([tap(1, f"a:{approval}:y"), tap(2, f"a:{approval}:n"), tap(3, f"a:{approval}:n", chat=99)])
+    gateway.poll(0)
+
+    replies = [p["text"] for p in sent(telegram, "answerCallbackQuery")]
+    assert replies[0] == "Approved" and replies[1].startswith("Already answered: Approved (on Telegram, ")
+    assert replies[2] == "This bot only takes answers from its owner."
+    [edit] = sent(telegram, "editMessageText")
+    assert "→ Approved (on Telegram, " in edit["text"] and edit["reply_markup"] == {"inline_keyboard": []}
+    assert colony.db().execute("SELECT answer, answered_via FROM approvals").fetchone()[:] == ("approve", "Telegram")
+
+
+def test_an_answer_in_the_terminal_edits_the_telegram_message_once(root, telegram, as_agent):
+    as_agent("a")
+    colony.ask_human("Keep the old digest?", "Yes | No")
+    gateway.send("digest", "colony digest", [("q", 1)], NOW)
+    colony.answer_question(1, 1, via="cli")
+    gateway.refresh(NOW)
+    gateway.refresh(NOW)
+    [edit] = sent(telegram, "editMessageText")
+    assert "→ Yes (in the terminal, " in edit["text"] and edit["reply_markup"] == {"inline_keyboard": []}
+
+
+def test_the_digest_comes_once_a_weekday_with_what_each_agent_did(root, telegram, as_agent):
+    morning = NOW.replace(hour=9, minute=31)
+    ok = add_run("a", next_wake=NOW + timedelta(days=1), started=morning - timedelta(hours=20))
+    colony.db().execute("UPDATE runs SET headline = 'Checked prices: no change', cost_usd = 0.012 WHERE id = ?", (ok,))
+    bad = add_run("b", "failed", started=morning - timedelta(hours=5))
+    colony.db().execute("UPDATE runs SET error = 'missing write_journal' WHERE id = ?", (bad,))
+    add_report("b", "Found a cheaper model", created=morning - timedelta(hours=5))
+    as_agent("a")
+    colony.ask_human("Track Qwen models too?", "Yes | No")
+
+    gateway.tick(NOW.replace(hour=9, minute=29))  # before digest time
+    gateway.tick(morning)
+    gateway.tick(NOW.replace(hour=11))  # once a day
+    gateway.tick(datetime(2026, 12, 12, 10, 0, tzinfo=IST))  # not on Saturday
+    [digest] = sent(telegram)
+    text = digest["text"]
+    assert text.startswith("colony digest, Mon 07 Dec\n\na: $0.0120 since the last digest (allowance $0.25/day), "
+                           "next wake Tue 10:00\n  ✓ Checked prices: no change")
+    assert "b: $0.00 since the last digest" in text and "  ✗ missing write_journal" in text
+    assert "From b: Found a cheaper model" in text and "#q1 a asks: Track Qwen models too?" in text
+    assert "This month: $0.0120 of $40.00 for all agents." in text
+    assert colony.db().execute("SELECT sent_at FROM reports").fetchone()[0] is not None
+
+
+def test_a_command_the_reviewer_wont_allow_becomes_a_question_and_runs_once_allowed(root):
+    def wake_with_command():  # touch isn't a plain reader, so the reviewer sees it, and says a person must decide
+        client, _ = fake_client([("run_bash", {"command": "touch made.txt"})], "Done.", gate="HUMAN\nneeds a person")
+        return results(colony.wake("a", client=client))[0]
+
+    assert wake_with_command() == "User declined to run this command."
+    assert not (root / "agents/a/workspace/made.txt").exists()
+    [q] = colony.db().execute("SELECT * FROM questions").fetchall()
+    assert q["question"] == ("May I run this outside my sandbox? touch made.txt  "
+                             "(The reviewer asks you because: needs a person)")
+    assert json.loads(q["options"]) == ["Allow", "Don't allow"]
+    colony.answer_question(q["id"], 1, via="cli")
+    assert wake_with_command().startswith("exit=0") and (root / "agents/a/workspace/made.txt").exists()
+
+
+def test_ask_human_needs_two_to_four_short_options_and_reports_are_limited(root, as_agent):
+    as_agent("a")
+    for options in ("Yes", "a | b | c | d | e", "Yes | " + "x" * 31):
+        with pytest.raises(ValueError, match="2 to 4 options"):
+            colony.ask_human("Q?", options)
+    for n in range(colony.MAX_REPORTS):
+        colony.report(f"note {n}")
+    with pytest.raises(PermissionError, match="5 reports today"):
+        colony.report("one more")

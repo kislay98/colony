@@ -69,8 +69,8 @@ Fields left out take the `DEFAULTS` in `colony.py`.
 | `list_agents()` | The directory: names, purposes and `accepts` lines of agents it may message. |
 | `send_message(to, subject, body, wake=False, reply_to=None, attach=None)` | Sends to another agent's mailbox. `reply_to` answers a message (same thread, one more hop); `attach` sends files from the workspace. |
 | `read_mail()` | The agent's unread messages, oldest first, marked as written by other agents. The wake prompt only says how many are waiting and from whom. |
-| `report(text, importance)` | For the owner. It goes to the gateway, never straight to Telegram. |
-| `ask_human(question, options)` | For the owner. It must include 2–4 one-tap options. It goes to the gateway; the answer arrives in the agent's mailbox. The agent then finishes and sleeps, without waiting. |
+| `report(text, importance)` | For the owner: `normal` waits for the digest, `urgent` may interrupt. At most 5 a day per agent. It goes to the gateway, never straight to Telegram. |
+| `ask_human(question, options, blocks=False)` | For the owner. Options are 2–4 one-tap choices, `"Yes \| No"`. `blocks=true` (the job can't go on without it) lets it interrupt. It goes to the gateway; the answer arrives in the agent's mailbox, from `owner`. The agent then finishes and sleeps, without waiting. |
 
 **A wake must end with `write_journal` and `sleep_until`.** If either is missing:
 - the daemon logs it, writes a plain journal note itself (no model call) and uses `default_next_wake`;
@@ -115,7 +115,7 @@ All `report` and `ask_human` calls go through a **gateway** in the daemon. Agent
    - A late second answer is ignored and acknowledged. One approval never adds $0.50 twice.
    - The dashboard only opens on the Mac itself (127.0.0.1), so away from it the owner uses Telegram.
 
-One cheap model call (DeepSeek) may write the digest summary. Everything else in the gateway is plain code.
+The gateway is plain code, with no model call: the digest lists each wake's own one-line headline. It lives in `gateway.py`; colonyd runs it every tick and waits for button taps (Telegram long polling) between ticks, so a tap is handled at once. Only taps from `TELEGRAM_CHAT_ID` count. Settings are in `colony.toml`. Interrupting items wait 2 minutes so that ones arriving together go out as one message. The decision log is the `questions` table: a repeat of an answered question (same wording, ignoring case, punctuation and option order) gets the old answer at once, and a repeat of a waiting one is merged into it. Merging *similar* questions by meaning is not done.
 
 ## Budget rules
 - Each agent has `daily_allowance_usd`, **at most $1.00**. It can be lower.
@@ -174,7 +174,7 @@ One cheap model call (DeepSeek) may write the digest summary. Everything else in
 - **Look:** calm and readable. One accent colour for "needs the owner". Numbers easy to scan. Light and dark themes. No clutter.
 
 ## Safety (nobody approves anything at run time, except budget)
-- **Sandbox and reviewer decide** as in loopsmith. When the reviewer would ask a person, the command is **not run**; it becomes an `ask_human` through the gateway.
+- **Sandbox and reviewer decide** as in loopsmith. When the reviewer would ask a person, the command is **not run**; it becomes a question for the owner (Allow / Don't allow). Once allowed, that exact command runs, outside the sandbox, the next time the agent tries it.
 - **Reads and writes are fenced to the agent's own `workspace/`.** No access to other agents' folders, the rest of the home folder, `~/.ssh`, `~/.aws`, or any `.env`.
 - **Agents can't edit their own config, budgets, tools, the decision log or the daemon.**
 - **Web rules stay:** the model never chooses a URL to fetch, and web text and agent mail are marked as written by others.
@@ -192,7 +192,7 @@ One cheap model call (DeepSeek) may write the digest summary. Everything else in
 2. **Daemon.** Schedule clamps, missed-wake rule, failures, `runs` table, launchd install. **Done** (`colonyd.py`).
 3. **Budget.** Allowance stop at the call boundary, saved conversation, approve +$0.50 and resume, global guard. **Done.**
 4. **Mailboxes.** Permissions, wake-on-message, hop limit, attachments. **Done.**
-5. **Gateway.** Telegram digest, interruption cap, grouped questions, decision log, quiet hours.
+5. **Gateway.** Telegram digest, interruption cap, grouped questions, decision log, quiet hours. **Done** (`gateway.py`).
 6. **Dashboard.**
 7. **The first real agents.**
 

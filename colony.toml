@@ -3,3 +3,11 @@
 # USD per month for all agents together. Reaching it pauses every agent and asks the owner;
 # each approval adds $10 for the rest of the month.
 monthly_agents_cap_usd = 40.0
+
+# The Telegram gateway (gateway.py). Times are local.
+digest_time = "09:30"                  # the one daily message
+digest_on_weekends = false
+max_interruptions_per_day = 3          # messages outside the digest, all agents together
+quiet_hours = "20:00-09:00"            # no interruptions then...
+quiet_on_weekends = true
+budget_approvals_in_quiet_hours = true # ...except budget approvals

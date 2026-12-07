@@ -20,6 +20,7 @@ import traceback
 from datetime import datetime
 
 import colony
+import gateway
 from colony import IST, fmt
 
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -118,7 +119,16 @@ def main() -> None:
             tick(datetime.now(IST))
         except Exception:  # log and keep scheduling; launchd restarts us only if the process dies
             log("tick failed:\n" + traceback.format_exc())
-        time.sleep(TICK)
+        try:
+            gateway.tick(datetime.now(IST))
+            # Waiting for Telegram button taps is the pause between ticks, so a tap is handled at once.
+            gateway.poll(TICK) if gateway.creds() else time.sleep(TICK)
+            complaints.pop("gateway", None)
+        except Exception as e:  # e.g. offline: log each new problem once, keep scheduling
+            if complaints.get("gateway") != str(e):
+                complaints["gateway"] = str(e)
+                log(f"gateway: {type(e).__name__}: {e}")
+            time.sleep(TICK)
 
 
 def install() -> None:
@@ -153,6 +163,37 @@ def uninstall() -> None:
     print("colonyd stopped and removed from launchd.")
 
 
+def doctor() -> None:
+    """Health check: the daemon, each agent's config and key, Telegram, the database. Prints no secrets."""
+    job = subprocess.run(["launchctl", "print", f"gui/{os.getuid()}/{LABEL}"], capture_output=True, text=True)
+    print("colonyd:", "running" if "state = running" in job.stdout else "not running (./colony install)")
+    for name in colony.agents():
+        try:
+            colony.load(name)
+            config = "agent.toml ok"
+        except (ValueError, OSError) as e:
+            config = f"agent.toml: {e}"
+        key = colony.env_value("OLLAMA_KEY_" + name.upper().replace("-", "_"))
+        print(f"{name}: {config}, {'key set' if key else 'no key in .env'}{', paused' if colony.paused(name) else ''}")
+    if not colony.env_value("TELEGRAM_BOT_TOKEN"):
+        print("Telegram: no TELEGRAM_BOT_TOKEN in .env. Create a bot with @BotFather and put its token there.")
+    else:
+        try:
+            print(f"Telegram: bot @{gateway.call('getMe')['username']} answers.")
+            if not colony.env_value("TELEGRAM_CHAT_ID"):  # colonyd isn't polling yet, so getUpdates is free
+                chats = {u["message"]["chat"]["id"]: u["message"]["chat"].get("first_name", "")
+                         for u in gateway.call("getUpdates") if "message" in u}
+                print("  Found a chat. If it is yours, put this line in .env; colonyd reads it within a minute:\n"
+                      + "\n".join(f"  TELEGRAM_CHAT_ID={chat}   ({who})" for chat, who in chats.items()) if chats
+                      else "  No TELEGRAM_CHAT_ID yet: send the bot any message in Telegram, then run this again.")
+            else:
+                print("Telegram: TELEGRAM_CHAT_ID is set.")
+        except RuntimeError as e:
+            print(f"Telegram: {e}")
+    runs = colony.db().execute("SELECT COUNT(*) FROM runs").fetchone()[0]
+    print(f"colony.db: {runs} runs, {len(colony.pending(datetime.now(IST)))} approvals waiting")
+
+
 if __name__ == "__main__":
     command = sys.argv[1:]
     if not command:
@@ -161,5 +202,7 @@ if __name__ == "__main__":
         install()
     elif command == ["uninstall"]:
         uninstall()
+    elif command == ["doctor"]:
+        doctor()
     else:
-        sys.exit("usage: colonyd.py [install | uninstall]")
+        sys.exit("usage: colonyd.py [install | uninstall | doctor]")
