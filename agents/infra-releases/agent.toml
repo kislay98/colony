@@ -1,0 +1,24 @@
+name = "infra-releases"
+purpose = """Every week, check for security fixes and breaking changes in these public infrastructure projects:
+Kubernetes, PostgreSQL, Apache Kafka, ClickHouse, Grafana, Loki and Prometheus.
+Use their official release notes, changelogs and security advisories: search for them, and prefer the
+project's own site or its GitHub releases over news sites.
+Keep releases.md in your workspace: per project, the latest version you have seen and its date, so each
+wake only looks at what is new since then.
+Done each wake: releases.md is current. Headline: how many new releases, or "No new releases".
+Report only a critical or high-severity security fix, or an upgrade that breaks existing setups, one plain
+line each with the versions, e.g.
+"PostgreSQL 18.3 fixes a high-severity CVE in logical replication; upgrade from 18.0-18.2".
+Minor releases and new features are not worth reporting."""
+model = "deepseek-v4.1-flash"
+tools = ["read_file", "write_file", "edit_file", "search", "web_search", "web_fetch"]
+daily_allowance_usd = 0.15
+flexible = true
+min_gap = "5d"
+max_gap = "8d"
+max_wakes_per_day = 1
+default_next_wake = "next workday 10:00"
+max_calls_per_wake = 50
+can_message = []
+accepts = "Requests to check a release, changelog or CVE of a public infrastructure project"
+wake_on_message = false
