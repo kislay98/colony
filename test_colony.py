@@ -109,6 +109,7 @@ def daemon(root, monkeypatch):
     monkeypatch.setattr(colonyd, "complaints", {})
     monkeypatch.setattr(colonyd, "log", lambda *_: None)
     monkeypatch.setattr(colonyd, "spawn", spawn)
+    monkeypatch.setattr(colonyd, "online", lambda: True)
     return started
 
 
@@ -878,3 +879,12 @@ def test_the_drawer_lists_and_shows_workspace_files_but_nothing_outside(page, ro
     assert get("notes/digest.md") == (200, {"path": "notes/digest.md", "text": "# Digest\n- item"})
     for path in ("../agent.toml", "../../b/journal.md", "out", ".env", "nope.md"):
         assert get(path)[0] == 400, path
+
+
+def test_due_wakes_wait_for_the_network_after_the_mac_wakes(root, daemon, monkeypatch):
+    monkeypatch.setattr(colonyd, "online", lambda: False)  # just woken from sleep, no network yet
+    colonyd.tick(NOW)
+    assert daemon == [] and colony.db().execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 0  # no failed wake
+    monkeypatch.setattr(colonyd, "online", lambda: True)
+    colonyd.tick(NOW + timedelta(minutes=1))
+    assert daemon == ["a", "b"]

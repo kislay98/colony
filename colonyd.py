@@ -13,6 +13,7 @@ file in the colony folder, or this month's cap for all agents, pauses everything
 
 import os
 import plistlib
+import socket
 import subprocess
 import sys
 import time
@@ -31,6 +32,16 @@ LABEL = "local.colony.colonyd"
 PLIST = os.path.expanduser(f"~/Library/LaunchAgents/{LABEL}.plist")
 children: dict = {}  # agent name -> (Popen of its wake, when it was started)
 complaints: dict = {}  # agent name -> the config error last logged, so each is logged once
+
+
+def online() -> bool:
+    """True when Ollama answers. A Mac just woken from sleep can take a minute to get its network back, and a
+    wake started before that fails its first call and loses the whole wake."""
+    try:
+        socket.create_connection(("ollama.com", 443), timeout=3).close()
+        return True
+    except OSError:
+        return False
 
 
 def log(text: str) -> None:
@@ -108,6 +119,13 @@ def tick(now: datetime) -> None:
         elif cfg["wake_on_message"] and (mail := colony.wake_mail(name)):  # sent with wake=true: maybe sooner
             due = min(due, colony.earliest_wake(name, cfg, datetime.fromisoformat(mail["created_at"])))
         if due <= now and colony.next_allowed(cfg, now) == now:
+            if not online():  # checked only when something is due; the next tick tries again
+                if "network" not in complaints:
+                    complaints["network"] = "offline"
+                    log("no network yet: due wakes wait for it")
+                return
+            if complaints.pop("network", None):
+                log("network back")
             log(f"{name}: waking, due {fmt(due)}")
             children[name] = (spawn(name), now)
             busy += 1

@@ -141,7 +141,7 @@ The gateway is plain code, with no model call. **Telegram messages are short, fo
 
 ## Running automatically on the Mac
 - **launchd user agent** (`~/Library/LaunchAgents/…colonyd.plist`, `RunAtLoad`, `KeepAlive`). It starts at login and restarts on crash. Logs go to `~/Library/Logs/colony/`.
-- **The Mac sleeps:** a wake that was due while the Mac slept runs **once** when it wakes, not once per missed slot, and the agent is told how late it is.
+- **The Mac sleeps:** a wake that was due while the Mac slept runs **once** when it wakes, not once per missed slot, and the agent is told how late it is. colonyd first checks that ollama.com answers, since the network can take a minute to come back; until then due wakes wait instead of failing.
 - **Default schedule:** working days 09:00–20:00, overridable per agent.
 - **CLI:**
   - `colony install` / `uninstall`: launchd

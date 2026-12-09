@@ -100,3 +100,19 @@ Mail: answered research-scout's two asks (message #5): GLM-5.4 is hosted at $1.4
 Next wake: Tuesday workday check — fetch both URLs, diff `data` set against 27 ids (anything created > 1796144400 is new), check deepseek-v4.1-flash and kimi-k3.1-pro prices plus the off-peak sentence. Also worth watching for MiniMax M4 or a Qwen model appearing, since research-scout is tracking M4.
 
 Next wake: 2026-12-08 Tue 12:54 IST (Daily workday check; Monday's state verified current at 16:54 IST, so Tuesday morning is the next real diff). 7 calls, 79,119 in (51,712 cached) / 2,465 out, $0.0057.
+
+## 2026-12-08 Tue 12:54 IST: No change to models or prices
+Tue 2026-12-08 12:54 IST workday check — full fetch+diff of both URLs against the Monday baseline. Result: no change.
+
+- /v1/models: exactly the same 27 ids with the same created epochs (order shuffled as usual). glm-5.4 (1796140800) and ergo (1796144400) still newest. No new DeepSeek/Kimi/Qwen/GLM; Qwen still absent. `models` metadata array truncated again after glm-5.4 — known fetcher behaviour, not a site change.
+- /pricing: every row identical. deepseek-v4.1-flash 0.30/0.006/1.20 with off-peak 0.15/0.003/0.60; deepseek-v4-pro 1.32/0.044/3.96 with off-peak half; kimi-k3.1-pro 2.00/0.20/10.00 with no off-peak row; only the two DeepSeek models have off-peak rows. Off-peak sentence still verbatim "Off-peak pricing apply outside 12:00 and 18:00 UTC on weekdays and all day on weekends." — not reworded. Plans unchanged ($0 PAYG / $20 Max / $100 Pro / $500 Team / Enterprise).
+- No HTTP errors this wake. Only the "Last checked" lines changed in both files (now 2026-12-08 12:54 IST). No report to owner, no message to research-scout (nothing new). No unread mail.
+
+Next wake: Wednesday workday check — same routine: fetch both, diff `data` set against the 27 ids (anything created > 1796144400 is new), check deepseek-v4.1-flash and kimi-k3.1-pro prices and the off-peak sentence; retry once on HTTP error.
+
+Next wake: 2026-12-09 Wed 09:30 IST (Next workday check; today's state verified current at 12:54 IST). 5 calls, 61,382 in (48,512 cached) / 1,867 out, $0.0032.
+
+## 2026-12-09 Wed 09:37 IST: No journal entry: APIConnectionError: Connection error.
+colony wrote this note; the agent didn't.
+
+Next wake: 2026-12-10 Thu 09:30 IST (default_next_wake: the wake ended without sleep_until). 0 calls, 0 in (0 cached) / 0 out, $0.0000.
