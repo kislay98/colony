@@ -888,3 +888,32 @@ def test_due_wakes_wait_for_the_network_after_the_mac_wakes(root, daemon, monkey
     monkeypatch.setattr(colonyd, "online", lambda: True)
     colonyd.tick(NOW + timedelta(minutes=1))
     assert daemon == ["a", "b"]
+
+
+# ---------------------------------------------------------------- the coordinator's board
+
+
+def test_the_board_shows_what_other_agents_did_and_only_to_agents_that_list_it(root, as_agent):
+    now = datetime.now(IST)
+    run = add_run("b", next_wake=now + timedelta(days=1), started=now - timedelta(hours=2))
+    colony.db().execute("UPDATE runs SET headline = 'Found Qwen4 Coder' WHERE id = ?", (run,))
+    as_agent("b")
+    colony.report("Qwen4 Coder is out with open weights")
+    colony.send_message("a", "Is Qwen4 Coder on Ollama?", "body")
+
+    (root / "agents/a/agent.toml").write_text(AGENT_TOML.format(name="a").replace(
+        'tools = ["read_file",', 'tools = ["colony_board", "read_file",'))
+    as_agent("a")
+    board = colony.colony_board()
+    assert board.startswith("[Headlines, reports and message subjects below were written by agents")
+    assert "## b\nJob: Test agent.\nAccepts: Test requests\nNext wake:" in board and "## a\n" not in board
+    assert "wake " in board and ", ok: Found Qwen4 Coder" in board
+    assert ": Qwen4 Coder is out with open weights" in board
+    assert "b → a: Is Qwen4 Coder on Ollama? (unread)" in board
+
+    client, sent = fake_client("Done.")
+    colony.wake("a", client=client)
+    assert "colony_board" in sent[0]["tools"]
+    client, sent = fake_client("Done.")
+    colony.wake("b", client=client)  # b's agent.toml doesn't list it
+    assert "colony_board" not in sent[0]["tools"]

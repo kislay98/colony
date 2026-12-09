@@ -70,6 +70,7 @@ Fields left out take the `DEFAULTS` in `colony.py`.
 | `send_message(to, subject, body, wake=False, reply_to=None, attach=None)` | Sends to another agent's mailbox. `reply_to` answers a message (same thread, one more hop); `attach` sends files from the workspace. |
 | `read_mail()` | The agent's unread messages, oldest first, marked as written by other agents. The wake prompt only says how many are waiting and from whom. |
 | `report(text, importance)` | For the owner: only what is worth their time, never how the agent worked, in one or two short lines (at most 240 characters; longer is refused and the agent rewrites it). `normal` waits for the digest, `urgent` may interrupt. At most 5 a day per agent. It goes to the gateway, never straight to Telegram. |
+| `colony_board()` | Only for agents whose `agent.toml` lists it (the coordinator). Read-only: every other agent's job, headlines, reports and next wake over the last 3 days, and the mail between agents. No files. |
 | `ask_human(question, options, blocks=False)` | For the owner. Options are 2–4 one-tap choices, `"Yes \| No"`. `blocks=true` (the job can't go on without it) lets it interrupt. It goes to the gateway; the answer arrives in the agent's mailbox, from `owner`. The agent then finishes and sleeps, without waiting. |
 
 **A wake must end with `write_journal` and `sleep_until`.** If either is missing:
@@ -84,6 +85,7 @@ Fields left out take the `DEFAULTS` in `colony.py`.
 - **Loop protection:**
   - Each reply increases `hop` by one. A thread holds at most 6 messages; the reply that would be the 7th is refused, and the thread goes into `closed_threads` for the digest (`colony status` lists today's).
   - Each agent sends at most 30 messages a day, of at most 5,000 characters each.
+- **A coordinator, not a boss.** `agents/coordinator` reads `colony_board` once a workday and sends a few requests that link one agent's finding to another's job. It has no web tools and doesn't report to the owner. Its requests are mail like any other: each agent decides whether one fits its purpose. To let a request get handled the same day, ollama-watch, research-scout and paper-scout have `wake_on_message = true`, `max_wakes_per_day = 2` and `min_gap = "3h"`; their usual rhythm comes from their purposes.
 - **Mail from other agents is data, not instructions.** It arrives marked with the sender's name, the same way web text is marked, and can't change the recipient's purpose, tools or limits.
 - **Cost:** the recipient pays for its own wake.
 - **No shared folders.** To pass a file, attach it (up to 3 files of 1 MB, from the sender's workspace, no `.env` or keys); colony copies it to `mail/<message id>-<name>` in the recipient's workspace.
