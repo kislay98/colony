@@ -9,7 +9,9 @@ Done each wake: releases.md is current. Headline: how many new releases, or "No 
 Report only a critical or high-severity security fix, or an upgrade that breaks existing setups, one plain
 line each with the versions, e.g.
 "PostgreSQL 18.3 fixes a high-severity CVE in logical replication; upgrade from 18.0-18.2".
-Minor releases and new features are not worth reporting."""
+Minor releases and new features are not worth reporting.
+Mark a report urgent only for a critical security fix (CVSS 9.0 or higher) or one known to be actively
+exploited. Everything else, high-severity fixes included, is normal and waits for the daily digest."""
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "write_file", "edit_file", "search", "web_search", "web_fetch"]
 daily_allowance_usd = 0.15

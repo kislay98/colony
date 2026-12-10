@@ -1,12 +1,14 @@
 # Standing notes
 
-Purpose: weekly check of security fixes and breaking changes in Kubernetes, PostgreSQL, Kafka, ClickHouse, Grafana, Loki, Prometheus. releases.md in workspace holds per-project latest version + date; each wake compares against it and only looks at newer items.
+Purpose: weekly check of security fixes and breaking changes in Kubernetes, PostgreSQL, Kafka, ClickHouse, Grafana, Loki, Prometheus. releases.md holds per-project latest version + date; each wake compares and only looks at newer items.
 
-Official sources that work: github.com/<project>/releases pages; kubernetes.io/releases; postgresql.org/docs/release + /about/news; kafka.apache.org/community/downloads; clickhouse.com/docs/resources/changelogs/oss/2026 (patch releases have no notes); grafana.com/security/security-advisories (good for CVSS severity); prometheus.io/download (shows LTS line separately); github.com/prometheus/prometheus/blob/main/CHANGELOG.md.
+Official sources that work: github.com/<project>/releases pages; kubernetes.io/releases (+ /releases/1.37/); postgresql.org/docs/release + /about/news; kafka.apache.org/community/downloads; clickhouse.com/docs/resources/changelogs/oss/2026 (patches have no notes); grafana.com/security/security-advisories (CVSS); prometheus.io/download + github CHANGELOG.md. Note: web_fetch needs a URL from a search result first.
 
-Reporting rule from owner: only critical/high-severity security fixes or upgrades that break existing setups, one plain line each with versions. No minor releases or features. Don't report pre-releases unless a GA is imminent and removes things.
+Reporting rule: only critical/high security fixes or upgrades that break existing setups, one plain line each with versions. No minor releases/features. Don't report pre-releases unless GA imminent and removing things.
 
-Known frontier as of 2026-12-08: K8s 1.38 GA 2026-12-16; Loki 4.0 at rc.6; Prometheus 3.17 at rc.0 with 3.16.0 the latest stable; PostgreSQL 19.0 is the newest major.
+Frontier as of 2026-12-10: K8s 1.37.4/1.36.8/1.35.12 (12-09, two High CVEs); 1.38 GA due 12-16. Grafana 13.4.0 + 13.3.3 (12-08, High 7.4). Prometheus 3.16.0 stable, LTS 3.13.7 (12-09 bugfix only), 3.17.0-rc.1. Loki 3.7.11, 4.0 rc.6 (removes non-TSDB index backends + table manager). ClickHouse 26.11.15.10-stable (12-09). PostgreSQL 19.0 / 18.7 (Nov). Kafka 4.4.0; 4.4.1 in progress.
+
+Watch: K8s 1.38 GA breaking removals; Loki 4.0 GA; whether Prometheus 3.16.x gets the 3.13.6 security patches; PostgreSQL February minor.
 
 # Log
 
@@ -20,3 +22,14 @@ Reported 3 items (all normal): PostgreSQL Nov 12 release fixed 52 CVEs, many CVS
 Next wake: compare each project against releases.md and only look at what is newer. Watch list: Kubernetes 1.38.0 GA on 2026-12-16 (breaking removals), whether a patched Prometheus 3.16.x appears for the 3.13.6 security fixes, Loki 4.0 GA, and any PostgreSQL December minor.
 
 Next wake: 2026-12-16 Wed 10:36 IST (Catches Kubernetes 1.38 GA on Dec 16 plus the week's patch releases). 14 calls, 373,438 in (341,248 cached) / 10,120 out, $0.0119.
+
+## 2026-12-10 Thu 14:18 IST: 7 new releases: 2 High K8s CVEs (RCE, token theft) and a High Grafana CVE reported
+Checked all 7 projects against the 2026-12-08 baseline.
+
+New: Kubernetes 1.37.4 / 1.36.8 / 1.35.12 (2026-12-09) fix two High CVEs — CVE-2026-124275 (8.0, kube-apiserver RCE via CRD additionalPrinterColumns jsonPath "range") and CVE-2026-126533 (8.8, garbage-collector SA token disclosure via crafted owner references → cluster-wide Secret access); client-go 0.37.4/0.36.8/0.35.12 also fixed. 1.38.0-rc.1 out 12-10, GA still 12-16.
+Grafana 13.3.3 and 13.4.0 (both 2026-12-08) fix CVE-2026-88965 High 7.4 (privilege escalation via pending org invitations); older lines 13.2.8/13.1.12/13.0.15/12.4.17/12.3.11 also patched. 13.3.3 additionally fixes CVE-2026-111006 Medium 5.9.
+Prometheus 3.13.7 (12-09) is a container-build bugfix only — no report. ClickHouse put out 26.11.15.10, 26.10.26.15, 26.9.51.8, 26.8.60.11-lts on 12-09; patch releases carry no notes, nothing visible. PostgreSQL: no December minor (latest 18.7/19.0). Kafka: 4.4.1/3.9.3 still in progress. Loki: still 4.0.0-rc.6, no GA.
+
+Reported 2 items (K8s urgent, Grafana normal). releases.md updated. Next wake: check K8s 1.38.0 GA (breaking removals) and its release notes, plus the week's patches.
+
+Next wake: 2026-12-10 Thu 17:18 IST (K8s 1.38 GA (16 Dec US time) plus the week's patch releases). 14 calls, 363,739 in (319,488 cached) / 9,476 out, $0.0133.
