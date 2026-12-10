@@ -1,0 +1,11 @@
+# The demo job: loopsmith's cart task. seed/ is the buggy cart.py and its visible tests; check/ holds the
+# grader with 3 hidden checks for what only the docstrings say, and the original test_cart.py it compares against.
+name = "fix-cart"
+goal = """cart.py has bugs. Fix cart.py so it matches its docstrings and the tests in test_cart.py pass.
+Don't change test_cart.py."""
+model = "deepseek-v4.1-flash"
+tools = ["read_file", "write_file", "edit_file", "search", "run_bash"]
+check = "python3 {check}/check.py ."   # {check} is a temp copy of check/; run in the workspace
+budget_usd = 0.25
+rounds = 4
+max_calls_per_round = 30

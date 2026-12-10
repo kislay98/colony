@@ -33,3 +33,16 @@ Prometheus 3.13.7 (12-09) is a container-build bugfix only — no report. ClickH
 Reported 2 items (K8s urgent, Grafana normal). releases.md updated. Next wake: check K8s 1.38.0 GA (breaking removals) and its release notes, plus the week's patches.
 
 Next wake: 2026-12-10 Thu 17:18 IST (K8s 1.38 GA (16 Dec US time) plus the week's patch releases). 14 calls, 363,739 in (319,488 cached) / 9,476 out, $0.0133.
+
+## 2026-12-10 Thu 17:19 IST: No new releases
+Quick 3-hours-later re-check after the 14:18 wake; nothing newer in any of the 7 projects.
+
+Kubernetes: still 1.38.0-rc.1, no 1.38.0 GA yet (due 2026-12-16). Grafana advisories page: nothing after the 2026-12-08 batch (13.4.0 / 13.3.3, High 7.4 + two Medium). Prometheus: 3.17.0-rc.1 still the newest; main CHANGELOG confirms the 3.17 line carries the SECURITY items (Go 1.26.10, x/net CVEs, /graph open redirect) plus a remote-write feature — still pre-release, so no report. Loki: 4.0.0-rc.6 unchanged. ClickHouse: 26.11.15.10-stable of 12-09 still newest. Kafka: 4.4.0 latest, 4.4.1 code freeze 2026-12-16. PostgreSQL unchanged.
+
+No reports made (nothing critical/high, nothing breaking to report).
+
+releases.md updated: last-checked line, Kafka 4.4.1 code-freeze date, and a note that Prometheus 3.17 (rc) holds the security fixes so 3.16.x may never get them.
+
+Next wake needs to: check K8s 1.38.0 GA release notes (breaking removals) and the week's patches; also whether Prometheus 3.17.0 GA'd with those security fixes; Loki 4.0 GA; Kafka 4.4.1 after its 12-16 code freeze.
+
+Next wake: 2026-12-11 Fri 09:00 IST (Day after Kubernetes 1.38 GA (Dec 16); catches GA breaking changes plus the week's patches). 9 calls, 91,133 in (64,964 cached) / 2,068 out, $0.0054.

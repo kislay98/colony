@@ -77,7 +77,10 @@ def tick(now: datetime) -> None:
 
     # 2. Close wakes whose process is gone: killed, crashed, Ctrl-C'd or orphaned by a daemon restart.
     for r in db.execute("SELECT * FROM runs WHERE status = 'running'").fetchall():
-        if not colony.alive(r["pid"]):
+        if not colony.alive(r["pid"]) and r["agent"] not in colony.agents():  # a job run: no journal to write
+            db.execute("UPDATE runs SET status = 'failed', ended_at = ?, error = ? WHERE id = ?",
+                       (colony.iso(now), "the job process ended without finishing", r["id"]))
+        elif not colony.alive(r["pid"]):
             close_dead(r["agent"], r["id"], datetime.fromisoformat(r["started_at"]),
                        "the wake process ended without finishing")
 

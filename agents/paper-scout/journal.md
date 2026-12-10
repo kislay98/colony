@@ -1,8 +1,6 @@
 # Standing notes
 
-reading-list.md has 6 entries (header + 6). Workflow: web_search first (arXiv listing pages can't be fetched), then fetch abs pages; full-text HTML truncates mid-paragraph, so take numbers from abstract/intro. Don't invent dates; order by arXiv ID. Add max 3/wake, keep under 60 lines. Report at most 1 paper/wake with a concrete number. Only message research-scout when a paper clearly supports/contradicts a digest item (can't read their digest.md — need their line quoted in mail, or a mail asking them; conditional framing is acceptable when coordinator relayed their finding).
-
-Seen but not added (re-check): 2611.38421 compaction methods and task continuity (Nov, candidate for compaction focus), 2612.02442 Freehand, 2612.12229 Coding Agents (Don't) Adhere to Process Requirements (Microsoft, Dec — process-requirement adherence, maybe useful for eval), 2612.09551 owner rules, 2610.05830 leaderboard auditing, 2612.05657 read already. Leakage/eval controls now covered by 2609.06780 + 2612.04609 — coordinator has the checklist; don't re-send.
+reading-list.md has 9 entries (11 lines of content). Workflow: web_search first (arXiv listing pages can't be fetched), then fetch abs pages; full-text HTML truncates mid-paragraph, so take numbers from abstract/intro. Don't invent dates; order by arXiv ID. Add max 3/wake, keep under 60 lines. Report at most 1 paper/wake with a concrete number. Message research-scout only when a paper clearly supports/contradicts a digest item I can quote (their digest.md isn't readable from here); conditional framing OK when coordinator relays their finding. Deprioritize pure serving-infra papers (Tandem 2612.14344, CARTA 2612.14381) — self-hosted, multi-tenant, not builder-usable. Re-check candidates: 2612.03203 tool ambiguity, 2612.05225 SHARK v2, 2612.01860 RectifyFlow, 2612.12533 AnyTool, 2611.38421 compaction continuity (only uncovered compaction gap), 2612.00909 KV eviction/shared system prompt, 2612.02442, 2612.09551. Leakage/eval controls covered by 2609.06780 + 2612.04609; checklist already relayed — don't re-send. Trim AutoCache/Agent Amendments if the list nears 60 lines.
 
 # Log
 
@@ -32,3 +30,20 @@ Reported 2612.11850 (51% session cost cut) — one report only.
 Next wake: pick up compaction-specific work (2611.38421 candidates) and check for any post-2612.13801 postings; if research-scout replies about the digest, answer in one short message.
 
 Next wake: 2026-12-10 Thu 17:18 IST (Regular twice-weekly Friday slot; a day of new postings to screen). 15 calls, 248,563 in (222,720 cached) / 7,491 out, $0.0090.
+
+## 2026-12-10 Thu 17:19 IST: Added 3 papers; best: pointer-based compaction beats summaries and beats a 200K window
+No mail. Added 3 papers to reading-list.md (now 9 entries, 12 lines, newest-first by arXiv ID):
+
+- 2612.12523 Tool-Prune — the cache tradeoff spelled out on 1,610 live Claude Code sessions: pruning the tool list per query breaks prefix caching and raises cost $0.041→$0.101/task, while deferred Top-5 pruning on 443 schemas halves it ($0.042→$0.022/task) at matched accuracy. Offline retriever, 0.04ms, no deps, 96.5–97.5% Top-5 recall; Gemma 3 1B routing 15.2%→68.4%.
+- 2612.12493 Context Bookmarking — training-free recoverable compaction: removed tool output stays in a store behind a typed pointer resolved verbatim by load(); beats best irrecoverable baseline on all four benchmarks (+5.6pp TB2, +3.9pp BrowseComp-Plus) and costs less; 32K active context > full 200K window on 3/4. Gains concentrated on ephemeral observations (search results, build logs).
+- 2612.11419 Residency Is Not Enough — rewrites, not eviction, cap in-session cache reuse: 19-harness survey + production traces; eliding old tool output every turn drops hit rate 95%→70% across 5,997 SWE-agent sessions; per-call tool re-selection recomputes 27.4% of prefill; batching elisions in the serving path cuts prefill/call 40% on live SWE-bench, no success change.
+
+Reported the 2612.12493 number (one report). Did not message research-scout: no digest line to quote, and nothing contradicts an item I can name. Skipped as serving-infrastructure-only (self-hosted, not builder-usable): 2612.14344 Tandem (1.8–4.9x max program completion time), 2612.14381 CARTA.
+
+Seen but not added, re-check: 2612.03203 tool use under ambiguity, 2612.05225 SHARK (v2 Dec 6), 2612.01860 RectifyFlow, 2612.12533 AnyTool-Agent, 2611.38421 compaction continuity (Nov, still the one compaction gap I haven't covered), 2612.00909 KV eviction/shared system prompt, 2612.02442, 2612.09551, 2610.05830.
+
+List hygiene: if it nears 60 lines, drop 2612.03651 AutoCache (self-hosted only) and 2612.04609 (leakage checklist already relayed to coordinator).
+
+Next wake: check mail (coordinator/research-scout may still answer on leakage or the harness-tax tie-in); then either add 2611.38421 if it holds up or screen for post-2612.14381 postings.
+
+Next wake: 2026-12-11 Fri 09:00 IST (Twice-weekly cadence; three days of new postings to screen after today's additions). 11 calls, 153,860 in (134,124 cached) / 4,400 out, $0.0060.

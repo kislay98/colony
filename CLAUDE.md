@@ -92,6 +92,16 @@ Fields left out take the `DEFAULTS` in `colony.py`.
 - **Cost:** the recipient pays for its own wake.
 - **No shared folders.** To pass a file, attach it (up to 3 files of 1 MB, from the sender's workspace, no `.env` or keys); colony copies it to `mail/<message id>-<name>` in the recipient's workspace.
 
+## Jobs: one-off work with a checker
+Agents are staff that run for ever; a **job** is a goal that ends. `./colony job <name>` runs `jobs/<name>/` (`jobs.py`):
+- `job.toml`: `goal`, `model`, `tools`, `check` (a command; `{check}` is a temp copy of `check/`), `budget_usd`, `rounds`, `max_calls_per_round`.
+- `seed/` is copied into a fresh workspace under `runs/` (gitignored); `check/` never is, so the worker can't read or change the checker.
+- When the worker stops, **colony, not the model, runs the check** on the workspace, inside the agent sandbox (it runs the worker's code). Exit 0 means done; otherwise its output, with URLs blanked, goes back to the worker for another round, until done, `rounds` or `budget_usd`.
+- A run is a `runs` row (agent `job-<name>`), billed to one Ollama key, `OLLAMA_KEY_JOBS`; the outcome becomes a one-line report for the digest. It counts toward the 2-at-a-time limit and the monthly cap.
+- Demo: `jobs/fix-cart`, loopsmith's cart task, judged by its hidden checks. First real runs (Dec 10 2026): done in 1 round for $0.0015, once the checker was right; two runs with a broken checker cost $0.04–0.05 each in rounds spent fighting it.
+- **A checker must not trust the worker's files.** fix-cart's copies only the worker's `cart.py`, with the original tests, into a fresh temp folder, so a `pytest.ini` or `conftest.py` the worker writes can't change the result. On failure it prints the real error, or the worker can only guess. A job never asks the owner: a command the reviewer won't allow is simply declined.
+- Next steps: parallel workers sharing a pool of scored attempts (colony keeps every attempt and its score, and hands new workers the best); your own tools; a verifier agent for jobs with no automatic check.
+
 ## Talking to the owner: one Telegram bot, kept quiet
 All `report` and `ask_human` calls go through a **gateway** in the daemon. Agents never message Telegram directly.
 
@@ -180,7 +190,7 @@ The gateway is plain code, with no model call. **Telegram messages are short, fo
 
 ## Safety (nobody approves anything at run time, except budget)
 - **Sandbox and reviewer decide** as in loopsmith. When the reviewer would ask a person, the command is **not run**; it becomes a question for the owner (Allow / Don't allow). Once allowed, that exact command runs, outside the sandbox, the next time the agent tries it.
-- **Reads and writes are fenced to the agent's own `workspace/`.** No access to other agents' folders, the rest of the home folder, `~/.ssh`, `~/.aws`, or any `.env`.
+- **Reads and writes are fenced to the agent's own `workspace/`.** No access to other agents' folders, the rest of the home folder, `~/.ssh`, `~/.aws`, or any `.env`. In shell commands the sandbox hides the *contents* of home and colony (`file-read-data`), not that files exist, so tools that look in parent folders, like pytest, still start.
 - **Agents can't edit their own config, budgets, tools, the decision log or the daemon.**
 - **Web rules stay:** the model never chooses a URL to fetch, and web text and agent mail are marked as written by others.
 - **Keep private data out of agents and prompts:** anything an agent reads goes to the model provider.

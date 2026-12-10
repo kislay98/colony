@@ -10,6 +10,7 @@ colony.db-*
 agents/*/workspace/
 STOP
 agents/*/PAUSED
+jobs/*/runs/
 
 # logs
 logs/

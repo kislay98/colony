@@ -768,9 +768,11 @@ def fence(workspace: str) -> None:
         argv = _sandboxed(command)
         # shortcut: python3 is a pyenv shim under home, so pyenv stays readable; widen this for other toolchains.
         pyenv = os.path.realpath(os.environ.get("PYENV_ROOT", os.path.join(loop.HOME, ".pyenv")))
-        # Later rules win: hide home and colony itself, then let the workspace and Python back in.
-        argv[2] += (f'(deny file-read* (subpath "{loop.HOME}") (subpath "{ROOT}"))'
-                    f'(allow file-read* (subpath "{workspace}") (subpath "{pyenv}"))')
+        # Later rules win: hide what's in home and colony itself, then let the workspace and Python back in.
+        # file-read-data, not file-read*: names stay visible, or tools that look in parent folders (pytest,
+        # git) fail before they start.
+        argv[2] += (f'(deny file-read-data (subpath "{loop.HOME}") (subpath "{ROOT}"))'
+                    f'(allow file-read-data (subpath "{workspace}") (subpath "{pyenv}"))')  # same operation as the deny, or it doesn't override it
         return argv
 
     def person(prompt):

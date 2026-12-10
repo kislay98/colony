@@ -1,9 +1,10 @@
 """Fake-model tests for colony's shifts and colonyd's scheduling: no API calls, no cost.
 
-    python3 -m pytest
+    python3 -m pytest      # conftest.py keeps it out of jobs/ and agents/
 """
 
 import json
+import pathlib
 import re
 import subprocess
 import urllib.error
@@ -18,6 +19,7 @@ import colony
 import colonyd
 import dashboard
 import gateway
+import jobs
 from colony import IST, loop, parse_when
 
 AGENT_TOML = """name = "{name}"
@@ -968,3 +970,77 @@ def test_the_digest_uses_each_agents_latest_wake_that_did_something(root, telegr
     colony.db().execute("UPDATE runs SET headline = 'Nothing new' WHERE id = ?", (quiet,))
     text = gateway.summary(NOW)
     assert "<b>a</b> · Added 2 papers on caching" in text and "<b>b</b>" not in text
+
+
+# ---------------------------------------------------------------- jobs
+
+
+CHECK_PY = """import pathlib, sys
+got = pathlib.Path("answer.txt").read_text().strip()
+print(f"answer is {got}; details at https://example.com/x?leak=1")
+sys.exit(0 if got == "42" else 1)
+"""
+
+
+def add_job(root, check='python3 {check}/check.py', **extra):
+    job = root / "jobs" / "demo"
+    (job / "seed").mkdir(parents=True)
+    (job / "check").mkdir()
+    (job / "seed" / "answer.txt").write_text("0")
+    (job / "check" / "check.py").write_text(CHECK_PY)
+    fields = {"goal": "Put 42 in answer.txt.", "tools": ["read_file", "write_file"], "check": check,
+              "budget_usd": 0.25, "rounds": 3} | extra
+    (job / "job.toml").write_text("".join(f"{k} = {json.dumps(v)}\n" for k, v in fields.items()))
+
+
+def test_a_job_keeps_going_on_the_checkers_feedback_until_it_passes(root):
+    add_job(root)
+    client, sent = fake_client([("write_file", {"path": "answer.txt", "content": "41"})], "Done.",
+                               [("write_file", {"path": "answer.txt", "content": "42"})], "Done.")
+    result = jobs.run("demo", client=client)
+
+    assert (result["done"], result["rounds"]) == (True, 2)
+    feedback = sent[2]["messages"][-1]["content"]
+    assert feedback.startswith("The checker says the job isn't done (round 1 of 3)") and "answer is 41" in feedback
+    assert "example.com" not in feedback and "[a URL]" in feedback  # the checker's output can't add fetchable URLs
+    assert not (pathlib.Path(result["workspace"]) / "check.py").exists()
+    run = colony.last_run("job-demo")
+    assert (run["status"], run["headline"][:16]) == ("ok", "Done in 2 rounds")
+    assert colony.db().execute("SELECT text FROM reports").fetchone()[0].startswith("Job demo: done in 2 rounds")
+
+
+def test_the_checker_is_hidden_from_the_worker_and_sandboxed(root):
+    add_job(root, check="cat ../../job.toml", rounds=1)  # the checker runs the worker's code: it gets the same fence
+    client, _ = fake_client([("read_file", {"path": "../../check/check.py"})], "Done.")
+    result = jobs.run("demo", client=client)
+    assert not result["done"] and "Operation not permitted" in result["output"]
+    assert colony.last_run("job-demo")["status"] == "failed"
+
+
+def test_a_job_stops_at_its_budget(root, full_price):
+    add_job(root)
+    client, _ = fake_client(*writes(5), usage=BIG)  # $0.30 a call, budget $0.25
+    result = jobs.run("demo", client=client)
+    assert not result["done"] and result["error"].startswith("budget reached")
+    assert colony.last_run("job-demo")["calls"] == 1
+
+
+def test_colonyd_closes_a_job_run_whose_process_died(root, daemon, dead_pid):
+    colony.set_paused("a", True)
+    colony.set_paused("b", True)
+    run = add_run("job-demo", "running", started=NOW - timedelta(hours=1), pid=dead_pid)
+    colonyd.tick(NOW)
+    row = colony.db().execute("SELECT status, error FROM runs WHERE id = ?", (run,)).fetchone()
+    assert tuple(row) == ("failed", "the job process ended without finishing")
+
+
+def test_pytest_runs_in_a_job_workspace_and_a_job_never_asks_the_owner(root):
+    # pytest looks for config in every folder above the workspace; the sandbox must let it see them exist.
+    add_job(root, check="python3 -m pytest -q -p no:cacheprovider")
+    (root / "jobs/demo/seed/test_answer.py").write_text(
+        "def test_answer():\n    assert open('answer.txt').read().strip() == '42'\n")
+    client, _ = fake_client([("write_file", {"path": "answer.txt", "content": "42"}),
+                             ("run_bash", {"command": "touch made.txt"})], "Done.", gate="HUMAN\nneeds a person")
+    result = jobs.run("demo", client=client)
+    assert result["done"], result["output"]
+    assert colony.db().execute("SELECT COUNT(*) FROM questions").fetchone()[0] == 0  # declined, not asked

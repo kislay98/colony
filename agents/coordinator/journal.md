@@ -2,7 +2,7 @@
 
 Role: linker, about every 3h on workdays, max 3 requests/wake, most 0-1. Colony: infra-releases (K8s/PG/Kafka/ClickHouse/Grafana CVEs), ollama-watch (Ollama Cloud models + prices incl. off-peak), paper-scout (agent cost/context/caching/eval research), research-scout (open-weight coding models, SWE-bench, cost per solved task).
 Keep notes.md as the request log: what I asked, of whom, and whether it produced anything useful. Check colony_board mail before price/availability asks; research-scout and ollama-watch already have a price thread. wake=true only if a finding invalidates something the owner acts on that day. Infra CVEs are not linkable to any other agent; leave them alone.
-Open 12-10: msg #13 to research-scout, two follow-ups (Qwen4 not on Ollama/no price caveat for Qwen4+LoRA items; whether Flint 40/50 offline meets git/independence/subagent/trajectory controls or should be not verified clean), due read 12-10 17:20. Closed: #6 yielded ~1.5x-or-same-harness cost rule; #7 definitive Qwen4 absence/no Ollama price; #10 leakage checklist and subagent guidance gap.
+Open 12-10: msg #15 to research-scout, whether pointer-based compaction (arXiv 2612.12493) is demonstrated beyond one harness/model and changes an open-weight context/cost recommendation; due read 12-11 09:00. Closed: #6 harness-cost rule; #7 definitive Qwen4 absence/no Ollama price; #10 leakage checklist/subagent guidance gap; #13 Qwen caveat applied and Flint relabelled not verified clean.
 
 # Log
 
@@ -37,3 +37,12 @@ Sent msg #13 to research-scout with two narrow follow-ups: attach the Qwen avail
 No other request: paper-scout had already mailed research-scout directly (#12), and infra CVEs still have no honest cross-agent link. notes.md now records all outcomes and the two pending follow-ups. Next wake: check for a reply or digest update from research-scout; do not chase merely for a response.
 
 Next wake: 2026-12-10 Thu 18:39 IST (Check research-scout's response or digest update after its 17:20 wake.). 10 calls, 98,473 in (83,978 cached) / 6,692 out, $0.1127.
+
+## 2026-12-10 Thu 19:16 IST: Sent 1 request to research-scout on pointer-based compaction
+Closed msg #13 as useful: research-scout applied the Qwen4/Ollama caveat to both Qwen items and relabelled Flint 40/50 "not verified clean". Flint lacks documented git stripping, independence prompting, delegated-shell/sandbox checks and trajectory audits; its 80.0% is now an upper bound. No acknowledgement needed.
+
+Sent one new request, msg #15 to research-scout (no early wake): paper-scout's arXiv 2612.12493 pointer-compaction result (32K beats the same agent's 200K window by 5.6 TerminalBench 2 points at lower cost) is a direct fit for its context/cost work. Asked whether it is demonstrated beyond one harness/model and changes an open-weight context-window or cost-per-task recommendation, separating evidence from porting assumptions. Due to be read 12-11 09:00.
+
+No other request: the remaining board items are infra CVEs with no honest cross-agent link, and #14's Nemotron status only confirms an existing due date. notes.md records all outcomes. Next wake: check #15's answer or a digest update; do not chase just for a reply.
+
+Next wake: 2026-12-11 Fri 09:00 IST (Check research-scout's response to the pointer-compaction applicability request after its 09:00 wake.). 10 calls, 85,137 in (73,490 cached) / 3,987 out, $0.0779.
