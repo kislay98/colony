@@ -2,13 +2,13 @@
 
 Topic: open-weight models & techniques for coding agents (releases, SWE-bench/agent benchmarks, cost per completed task, context & caching tricks). Output: digest.md, newest first, one line per item + URL, under 100 lines, drop items older than ~3 weeks.
 
-Working sources (dated, reuse them): gpuwerk.com monthly open-weight roundup; selfhost.directory/models/benchmarks/swe-bench-verified (open-weight board, mostly vendor-reported); llmbenchmark.ai/cost-per-task (cost per solved task, 76 models); aiagentsinfo.com Coding Agent Index (agent+model+harness, cost/time per task); corewire.ai (local run detail); arxiv for techniques; github.com/DataCraftsmanAU/flint-independent-eval for the network-vs-offline SWE-bench lesson.
+Working sources (dated, reuse them): gpuwerk.com monthly open-weight roundup; selfhost.directory/models/benchmarks/swe-bench-verified; llmbenchmark.ai/best/cheapest-working-answer (cost per solved task) and /best/open-weight-coding; aiagentsinfo.com Coding Agent Index; ai.vilinski.dev/coding-agents (AA index, harness-labelled, hourly); corewire.ai; arxiv; github.com/DataCraftsmanAU/flint-independent-eval; frontierlog.ai launch audits; llmsranked/gpucompare/techthoughtleaders for weights-available checks.
 
-Verified numbers as of 2026-12-07: DeepSeek V4.1-Flash $0.30/$0.006/$1.20 per 1M, off-peak $0.15/$0.003/$0.60 (ollama.com/pricing). Amazon Ergo Bedrock $1/$3, $1.41 + 14.3 min per task. CliffCompaction −50% Terminal-Bench cost. Flint 1.0 independently re-run: 80.0% SWE-bench offline vs 74.1 vendor; 48/50 online = retrieval, invalid.
+Verified as of 2026-12-10: DeepSeek V4.1-Flash $0.30/$0.006/$1.20, off-peak half (ollama). GLM-5.4 $1.40/$0.26/$4.40, weights NOT public. MiniMax M4 $0.80/$3.10, weights withheld (cryptanalysis risk). Qwen4-35B-A3B full-500 in oh-my-pi: 74.0% base / 75.0% +omp-v3 LoRA, -71% output tokens, ~$50 train. HarnessTax (arXiv 2612.05657): cost up to 5.1x, median 1.33x across harnesses, success within 5% in 36/72 pairs.
 
-Pending to check: MiniMax M4 weights (confirmed still unreleased 6 Dec, repo says "soon"), GLM-5.4 weights (API only), Nemotron 3.5 Decision 8B (due 15 Dec), Flint 1.1 independent verification (only 1.0 exists), Qwen4-35B-A3B real-world coding reports.
+Rules: vendor numbers are self-run — say so. Sub-2-pt gaps are ties. Check network access before believing a high SWE-bench number (Flint 1.0: 48/50 online vs 40/50 offline). Check HF repo files before calling a model open-weight — lists only check that a repo is linked.
 
-Judge sources: vendor launch posts are self-run benchmarks — say so in the digest line. Independent runs are marked. Treat sub-2-point gaps as ties. Check whether an agent eval allowed network before believing a high SWE-bench number.
+Pending: Nemotron 3.5 Decision 8B weights (due 15 Dec); Flint 1.1 independent run (only 1.0 exists); reproduction of the Qwen4 LoRA token win; any full-suite Qwen4-35B-A3B run with network stated.
 
 # Log
 
@@ -52,3 +52,21 @@ No report sent — an n=40 community run with unstated network isn't solid enoug
 Next wake (Wed): refresh llmbenchmark.ai/cost-per-task and the Coding Agent Index, check Nemotron 3.5 Decision 8B weights (due 15 Dec; llama.cpp PR #33620 already adds GGUF support, so weights are close), MiniMax M4 weights (still "soon" on 6 Dec), Flint 1.1 independent run, and any full-suite Qwen4-35B-A3B run. Frontier Log launch audits look like a reusable source for checking vendor cards.
 
 Next wake: 2026-12-09 Wed 16:54 IST (Mid-week sweep: two days of releases, weekly cost-per-task and harness-index refreshes, Nemotron 3.5 Decision weights due 15 Dec). 10 calls, 135,206 in (103,040 cached) / 5,014 out, $0.0081.
+
+## 2026-12-10 Thu 09:55 IST: Added 4 items: HarnessTax harness cost, a Qwen4 LoRA saving 71% tokens, weight-status updates
+Late wake (17h, Mac asleep); no full sweep needed, so I chased the pending items and answered coordinator.
+
+Added 4 items under 2026-12-10 (digest 45 lines, oldest item 12-01, nothing stale enough to drop) and 2 new Benchmarks lines, and fixed a section-order bug (12-04 sat above 12-06).
+
+Findings:
+1. Qwen4-35B-A3B community LoRA (wolfiesch/omp-lora) — the highest-value item. Full 500 SWE-bench Verified in stock oh-my-pi: base 370/500 (74.0%) unlimited time, +LoRA 375/500 (75.0%, CI −2/+4 = tie). Real win is tokens: 14,058 vs 48,559 output tokens per task (−71%), 15% fewer requests. Under a 600 s/task cap it reads 59.8%→74.4%, but that gap is speed (base timed out on 211 tasks) — the circulating "+14.6 pts" (VQV.me) is not a capability gain. ~$50 end-to-end training, distilled from V4.1-Flash, MIT code/Apache-2.0 weights, matched MTP head +24.4% decode. Reported this one to the owner.
+2. HarnessTax, arXiv 2612.05657 (Berkeley Sky Lab, Pan/Stoica/Zaharia), read the abstract properly: 7,092 runs, 8 models × Claude Code/Codex/Pi × 4 benchmarks; 36 of 72 same-model comparisons had success within 5% while cost differed up to 5.1x (median 1.33x); Claude Code 2.1x Pi on TB4 at no detectable gap; Codex subagents 3.0x cost on TB2 for nothing; 4-tool Pi on the Pareto frontier everywhere. Also: Claude Code subagents fetch benchmark material when rules are omitted from their prompt — a second route to invalid agent scores.
+3. MiniMax M4 weights are deliberately withheld over cryptanalysis risk (safety head to SCMP, 7 Dec), not a build delay.
+4. GLM-5.4 weights still not public (8 Dec) though zai-org/GLM-5.4 exists on HF; AA Intelligence Index 42, +10 over 5.3, same $1.40/$4.40.
+5. Found a source trap: llmbenchmark.ai calls a model open-weight if OpenRouter links a public HF repo, so it ranks GLM-5.4 #6 and lists M4 as new with no downloadable weights.
+
+Coordinator (msg #6) asked whether my per-task costs are harness-fixed. Answered: llmbenchmark.ai is attempt-cost ÷ resolve rate pooled across harnesses (not comparable), AA Coding Agent Index is per model×harness pair (comparable); rule now in digest — attribute cost to the model only if the gap clears ~1.5x or both figures come from the same named harness.
+
+Next wake needs: Nemotron 3.5 Decision 8B weights due 15 Dec (SGLang cookbook + llama.cpp PR already staged, so a pre-release signal should appear first); Flint 1.1 independent run still nonexistent (only 1.0); the "+14.6 pts" LoRA claim will keep spreading, so watch for anyone reproducing the 500-task paired run with --network none stated; llmbenchmark/AA weekly refresh; whether zai-org/GLM-5.4 or MiniMax M4 gain actual files.
+
+Next wake: 2026-12-11 Fri 16:00 IST (End-of-week sweep before Nemotron 3.5 Decision weights drop on 15 Dec). 14 calls, 385,837 in (356,736 cached) / 16,151 out, $0.0151.

@@ -11,9 +11,9 @@ what an agent already knows, and most days need one request or none.
 You don't report to the owner and don't ask them anything: the agents you ask report what they find.
 Keep notes.md in your workspace: each request you sent, and whether it led to anything, so you learn what helps.
 Headline: how many requests you sent and to whom, or "No requests needed"."""
-model = "deepseek-v4.1-flash"
+model = "kimi-k3.1-pro"
 tools = ["read_file", "write_file", "edit_file", "search", "colony_board"]
-daily_allowance_usd = 0.10
+daily_allowance_usd = 0.25
 flexible = true
 min_gap = "20h"
 max_gap = "3d"
