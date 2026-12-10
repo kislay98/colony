@@ -917,3 +917,54 @@ def test_the_board_shows_what_other_agents_did_and_only_to_agents_that_list_it(r
     client, sent = fake_client("Done.")
     colony.wake("b", client=client)  # b's agent.toml doesn't list it
     assert "colony_board" not in sent[0]["tools"]
+
+
+def test_a_due_digest_waits_for_running_wakes_but_not_past_an_hour(root, telegram, monkeypatch):
+    monkeypatch.setattr(gateway, "held_since", None)
+    late = NOW.replace(hour=9, minute=55)  # the Mac woke after digest time, and catch-up wakes are running
+    gateway.tick(late, hold=True)
+    gateway.tick(late + timedelta(minutes=2), hold=True)
+    assert sent(telegram) == []
+    gateway.tick(late + timedelta(minutes=3), hold=False)  # they finished
+    assert len(sent(telegram)) == 1
+
+    monkeypatch.setattr(gateway, "held_since", None)
+    gateway.tick(late + timedelta(days=1), hold=True)  # Tuesday: a wake that never ends
+    gateway.tick(late + timedelta(days=1, minutes=59), hold=True)
+    assert len(sent(telegram)) == 1
+    gateway.tick(late + timedelta(days=1, minutes=60), hold=True)  # an hour is enough
+    assert len(sent(telegram)) == 2
+
+
+def test_an_agent_with_in_digest_false_stays_off_the_digest_unless_it_fails(root, telegram):
+    (root / "agents/b/agent.toml").write_text(AGENT_TOML.format(name="b") + "in_digest = false\n")
+    ok = add_run("b", started=NOW - timedelta(hours=2))
+    colony.db().execute("UPDATE runs SET headline = 'Sent 2 requests' WHERE id = ?", (ok,))
+    bad = add_run("b", "failed", started=NOW - timedelta(hours=1))
+    colony.db().execute("UPDATE runs SET error = 'missing sleep_until' WHERE id = ?", (bad,))
+    text = gateway.summary(NOW)
+    assert "Sent 2 requests" not in text and "⚠️ <b>b</b> failed: missing sleep_until" in text
+
+
+EVERY_3H = colony.DEFAULTS | {"min_gap": "3h", "max_gap": "3h", "max_wakes_per_day": 4}
+
+
+def test_every_3_hours_at_most_4_a_day(root):
+    start = NOW.replace(hour=9, minute=30)
+    asked = start + timedelta(days=2)  # whatever the agent asks for, the next wake is 3 hours on
+    assert colony.clamp("a", EVERY_3H, asked, start) == NOW.replace(hour=12, minute=30)
+    evening = NOW.replace(hour=18, minute=30)
+    assert colony.clamp("a", EVERY_3H, asked, evening) == datetime(2026, 12, 8, 9, 0, tzinfo=IST)  # 21:30 is closed
+    for hour in (9, 12, 15, 18):
+        add_run("a", started=NOW.replace(hour=hour))
+    assert colony.clamp("a", EVERY_3H, asked, NOW.replace(hour=15)) == datetime(2026, 12, 8, 9, 0, tzinfo=IST)
+
+
+def test_the_digest_uses_each_agents_latest_wake_that_did_something(root, telegram):
+    for hour, headline in ((7, "Added 2 papers on caching"), (8, "Nothing new"), (9, "nothing new")):
+        run = add_run("a", started=NOW.replace(hour=hour))
+        colony.db().execute("UPDATE runs SET headline = ? WHERE id = ?", (headline, run))
+    quiet = add_run("b", started=NOW.replace(hour=8))
+    colony.db().execute("UPDATE runs SET headline = 'Nothing new' WHERE id = ?", (quiet,))
+    text = gateway.summary(NOW)
+    assert "<b>a</b> · Added 2 papers on caching" in text and "<b>b</b>" not in text

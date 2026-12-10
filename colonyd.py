@@ -145,7 +145,7 @@ def main() -> None:
         except Exception:  # log and keep scheduling; launchd restarts us only if the process dies
             log("tick failed:\n" + traceback.format_exc())
         try:
-            gateway.tick(datetime.now(IST))
+            gateway.tick(datetime.now(IST), hold=bool(children or colony.awake()))
             # Waiting for Telegram button taps is the pause between ticks, so a tap is handled at once.
             gateway.poll(TICK) if gateway.creds() else time.sleep(TICK)
             complaints.pop("gateway", None)

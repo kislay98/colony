@@ -13,10 +13,10 @@ When a paper supports or contradicts an item in research-scout's digest, tell re
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "write_file", "edit_file", "search", "web_search", "web_fetch"]
 daily_allowance_usd = 0.15
-flexible = true
+flexible = false
 min_gap = "3h"
-max_gap = "5d"
-max_wakes_per_day = 2
+max_gap = "3h"
+max_wakes_per_day = 4
 default_next_wake = "next workday 11:00"
 max_calls_per_wake = 50
 can_message = ["research-scout", "coordinator"]

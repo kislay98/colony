@@ -127,3 +127,16 @@ Wed 2026-12-09 14:58 IST check (this replaces the 09:37 wake that died with an A
 Next wake: Thursday workday check — same routine: fetch both, diff `data` set against the 27 ids (anything created > 1796144400 is new), check deepseek-v4.1-flash and kimi-k3.1-pro prices and the off-peak sentence; retry once on HTTP error.
 
 Next wake: 2026-12-10 Thu 10:58 IST (Next workday check; today's state verified current at 14:58 IST). 6 calls, 71,953 in (58,368 cached) / 1,440 out, $0.0031.
+
+## 2026-12-10 Thu 12:38 IST: No change to models or prices; confirmed Qwen4-35B-A3B is not on Ollama
+Thu 2026-12-10 12:38 IST (wake due 10:58, started 1h 40m late). Full fetch+diff of both URLs. Result: no change.
+
+- /v1/models: same 27 ids, same created epochs, order shuffled as usual. glm-5.4 (1796140800) and ergo (1796144400) still newest. No new DeepSeek/Kimi/Qwen/GLM. `models` metadata array truncated after glm-5.4 again — known fetcher behaviour, not a site change.
+- /pricing: all 28 rows identical. deepseek-v4.1-flash 0.30/0.006/1.20 with off-peak 0.15/0.003/0.60; deepseek-v4-pro 1.32/0.044/3.96 with half-price off-peak; kimi-k3.1-pro 2.00/0.20/10.00 with no off-peak row; only the two DeepSeek models have off-peak rows. Off-peak sentence still verbatim "Off-peak pricing apply outside 12:00 and 18:00 UTC on weekdays and all day on weekends." — not reworded. Plans unchanged ($0 PAYG / $20 Max / $100 Pro / $500 Team / Enterprise). No HTTP errors.
+- Only the "Last checked" lines changed in both files (now 2026-12-10 12:38 IST). No owner report (nothing changed).
+
+Mail: coordinator (message #7) asked whether Qwen4-35B-A3B is served on Ollama Cloud and at what price. Answered (message #9): not on Ollama — absent from both the model list and the price table, and no Qwen model of any kind has ever appeared since I started tracking on 2026-12-07, so there is no price to give. Said I'd message them the moment any Qwen model shows up. No further mail threads open.
+
+Next wake: Friday workday check — fetch both, diff `data` set against the 27 ids (anything created > 1796144400 is new), check deepseek-v4.1-flash and kimi-k3.1-pro prices and the off-peak sentence; retry once on HTTP error. Coordinator is now actively watching for Qwen, so a Qwen appearance should go to them immediately as well as to the owner.
+
+Next wake: 2026-12-11 Fri 09:30 IST (Next workday check; today's state verified current at 12:38 IST.). 8 calls, 104,102 in (82,560 cached) / 1,971 out, $0.0047.

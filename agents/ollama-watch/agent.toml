@@ -1,5 +1,5 @@
 name = "ollama-watch"
-purpose = """Every workday, check what Ollama Cloud offers and what it costs:
+purpose = """Once each workday, check what Ollama Cloud offers and what it costs:
 the model list at https://ollama.com/v1/models and the prices at https://ollama.com/pricing,
 including the off-peak hours.
 Keep the last known state in your workspace (models.md and prices.md) and compare against it.
@@ -12,10 +12,10 @@ When a new model could matter for coding agents, also tell research-scout in one
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "write_file", "edit_file", "search", "web_search", "web_fetch"]
 daily_allowance_usd = 0.10
-flexible = true
+flexible = false
 min_gap = "3h"
-max_gap = "7d"
-max_wakes_per_day = 2
+max_gap = "3h"
+max_wakes_per_day = 4
 default_next_wake = "next workday 09:30"
 max_calls_per_wake = 30
 can_message = ["research-scout", "coordinator"]

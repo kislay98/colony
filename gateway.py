@@ -27,6 +27,8 @@ API = "https://api.telegram.org"
 ITEMS = "\x00"  # in a stored header: where the reports and questions go
 BATCH = timedelta(minutes=2)  # an interruption waits this long for other items to join it
 EDIT_DAYS = 3  # messages older than this are no longer edited
+HOLD = timedelta(hours=1)  # the longest a due digest waits for running wakes
+held_since = None  # when a due digest started waiting
 offset = 0  # the next Telegram update to fetch
 
 
@@ -193,20 +195,22 @@ def digest_due(now: datetime) -> bool:
 
 
 def summary(now: datetime) -> str:
-    """The digest's own text, short enough to read on a phone: each agent that woke, in one line (its latest
-    headline); problems, only if there are any; spend. Reports and questions go where ITEMS marks."""
+    """The digest's own text, short enough to read on a phone: each agent that did something, in one line (the
+    headline of its latest wake that wasn't "Nothing new"); problems, only if any; spend. Reports and questions go
+    where ITEMS marks."""
     last = db().execute("SELECT sent_at FROM telegram WHERE kind = 'digest' ORDER BY sent_at DESC LIMIT 1").fetchone()
     since = last["sent_at"] if last else iso(now - timedelta(days=1))
     did, problems = [], []
     for name in colony.agents():
         try:
-            colony.load(name)
+            cfg = colony.load(name)
         except (ValueError, OSError) as err:
             problems.append(f"⚠️ <b>{e(name)}</b> can't run: {e(err)}")
             continue
         runs = db().execute("SELECT * FROM runs WHERE agent = ? AND started_at >= ? AND status != 'running' "
                             "ORDER BY id", (name, since)).fetchall()
-        if ok := [r for r in runs if r["status"] == "ok"]:
+        ok = [r for r in runs if r["status"] == "ok" and (r["headline"] or "").strip().lower() != colony.QUIET.lower()]
+        if ok and cfg["in_digest"]:
             did.append(f"<b>{e(name)}</b> · {e(ok[-1]['headline'] or 'woke')}")
         if failed := [r for r in runs if r["status"] == "failed"]:
             problems.append(f"⚠️ <b>{e(name)}</b> failed{f' {len(failed)} times' if len(failed) > 1 else ''}: "
@@ -225,12 +229,18 @@ def summary(now: datetime) -> str:
         "this month"])
 
 
-def tick(now: datetime) -> None:
+def tick(now: datetime, hold: bool = False) -> None:
+    """hold: wakes are running. A due digest then waits, at most HOLD, so that a Mac woken after digest time sends
+    one digest with the catch-up wakes' findings in it, instead of one that misses them by a minute."""
+    global held_since
     if not creds():
         return
     if digest_due(now):
-        items = waiting(now)
-        send("digest", summary(now), items, now)
+        if hold and (held_since is None or now - held_since < HOLD):
+            held_since = held_since or now
+        else:
+            held_since = None
+            send("digest", summary(now), waiting(now), now)
     interrupt(now)
     refresh(now)
 
