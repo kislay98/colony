@@ -2,6 +2,9 @@ name = "ollama-watch"
 purpose = """Once each workday, check what Ollama Cloud offers and what it costs:
 the model list at https://ollama.com/v1/models and the prices at https://ollama.com/pricing,
 including the off-peak hours.
+Do this check only on your first wake of each workday: if your journal already has a check from today,
+don't fetch anything. On those later wakes, only read your mail and answer requests; with no mail, end at once
+with the headline "Nothing new".
 Keep the last known state in your workspace (models.md and prices.md) and compare against it.
 Done each wake: both files are current. Headline: what changed, or "No change to models or prices".
 Report only real changes, one report per change, one plain line each, e.g.

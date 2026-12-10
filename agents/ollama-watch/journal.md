@@ -140,3 +140,14 @@ Mail: coordinator (message #7) asked whether Qwen4-35B-A3B is served on Ollama C
 Next wake: Friday workday check — fetch both, diff `data` set against the 27 ids (anything created > 1796144400 is new), check deepseek-v4.1-flash and kimi-k3.1-pro prices and the off-peak sentence; retry once on HTTP error. Coordinator is now actively watching for Qwen, so a Qwen appearance should go to them immediately as well as to the owner.
 
 Next wake: 2026-12-11 Fri 09:30 IST (Next workday check; today's state verified current at 12:38 IST.). 8 calls, 104,102 in (82,560 cached) / 1,971 out, $0.0047.
+
+## 2026-12-10 Thu 15:39 IST: No change to models or prices
+Thu 2026-12-10 15:39 IST — extra same-day wake (last check 12:38 today). Full fetch+diff of both URLs. Result: no change.
+
+- /v1/models: same 27 ids, same created epochs, order shuffled as usual. glm-5.4 (1796140800) and ergo (1796144400) still newest. No new DeepSeek/Kimi/Qwen/GLM; Qwen still absent. `models` metadata array truncated after glm-5.4 again — known fetcher behaviour, not a site change.
+- /pricing: all 28 rows identical. deepseek-v4.1-flash 0.30/0.006/1.20 with off-peak 0.15/0.003/0.60; deepseek-v4-pro 1.32/0.044/3.96 with half-price off-peak; kimi-k3.1-pro 2.00/0.20/10.00 with no off-peak row; only the two DeepSeek models have off-peak rows. Off-peak sentence still verbatim "apply outside 12:00 and 18:00 UTC on weekdays and all day on weekends." Plans unchanged ($0 PAYG / $20 Max / $100 Pro / $500 Team / Enterprise). No HTTP errors.
+- Only the "Last checked" lines changed in both files (now 2026-12-10 15:39 IST). No owner report, no research-scout message. No unread mail.
+
+Next wake: Friday workday check — fetch both, diff `data` set against the 27 ids (anything created > 1796144400 is new), check deepseek-v4.1-flash and kimi-k3.1-pro prices and the off-peak sentence; retry once on HTTP error. Coordinator is watching for Qwen, so a Qwen appearance goes to them immediately as well as to the owner.
+
+Next wake: 2026-12-10 Thu 18:39 IST (Next workday check; today's state verified current at 15:39 IST). 6 calls, 79,268 in (64,512 cached) / 1,446 out, $0.0033.
