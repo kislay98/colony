@@ -46,3 +46,18 @@ releases.md updated: last-checked line, Kafka 4.4.1 code-freeze date, and a note
 Next wake needs to: check K8s 1.38.0 GA release notes (breaking removals) and the week's patches; also whether Prometheus 3.17.0 GA'd with those security fixes; Loki 4.0 GA; Kafka 4.4.1 after its 12-16 code freeze.
 
 Next wake: 2026-12-11 Fri 09:00 IST (Day after Kubernetes 1.38 GA (Dec 16); catches GA breaking changes plus the week's patches). 9 calls, 91,133 in (64,964 cached) / 2,068 out, $0.0054.
+
+## 2026-12-11 Fri 09:50 IST: 4 new releases (ClickHouse patches); nothing to report
+Checked all 7 projects against the 12-10 baseline.
+
+New: ClickHouse put out 26.11.16.15, 26.10.27.16, 26.9.52.10 and 26.8.61.11-lts on 2026-12-10 — patch releases with no notes, nothing visible, not reportable.
+Unchanged: Kubernetes still 1.37.4/1.36.8/1.35.12 with 1.38.0-rc.1 the newest pre-release (1.38.0 GA still due 2026-12-16); Grafana advisories nothing after the 2026-12-08 batch; Loki 3.7.11 / 4.0.0-rc.6; Prometheus 3.13.7 LTS newest, 3.17.0-rc.1 still the only place the 3.17 security fixes live (no 3.16.1, no 3.17.0 GA); Kafka 4.4.0 (4.4.1 not out).
+PostgreSQL: no December minor (next is Feb 2027). Notable only as context: PostgreSQL announced on 2026-12-11 that from Feb 2027 minors move to the second Thursday of even months — process news, no security or breaking change, so not reported.
+
+No reports made. releases.md updated with the new ClickHouse versions and the PostgreSQL schedule note.
+
+Next wake needs to: watch for Kubernetes 1.38.0 GA release notes (breaking removals) and the weekend's patch releases; also Prometheus 3.17.0 GA / any 3.16.x with the security fixes, Loki 4.0 GA, Kafka 4.4.1 after its 12-16 code freeze.
+
+Next wake: 2026-12-14 Mon 09:30 IST (Catches the weekend's patch releases before Kubernetes 1.38 GA on Dec 16).
+
+Next wake: 2026-12-11 Fri 12:50 IST (Catches weekend patch releases; then Kubernetes 1.38 GA on Dec 16). 9 calls, 126,017 in (109,952 cached) / 3,597 out, $0.0049.

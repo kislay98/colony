@@ -1,0 +1,14 @@
+# short-route without code: workers can't run anything, so a route only gets shorter by reasoning about the
+# coordinates, guided by the checker's scores. Each round starts from the shortest routes found so far.
+name = "short-route-nocode"
+goal = """cities.txt lists 40 cities, one "x y" per line: city i is on line i (counting from 0).
+Write route.txt: all 40 city numbers, one per line, in the order to visit them. The route returns from the
+last city to the first. Make the whole closed route as short as you can.
+You can't run code: work it out from the coordinates. Look for crossing edges and long jumps, and fix those."""
+model = "deepseek-v4.1-flash"
+tools = ["read_file", "write_file", "edit_file"]
+check = "python3 {check}/check.py ."
+budget_usd = 0.30
+rounds = 4
+workers = 2
+max_calls_per_round = 15

@@ -219,6 +219,11 @@ def db() -> sqlite3.Connection:
         if "headline" not in [c["name"] for c in con.execute("PRAGMA table_info(runs)")]:
             con.execute("ALTER TABLE runs ADD COLUMN headline TEXT")  # added in build step 5
         con.execute("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        con.execute("""CREATE TABLE IF NOT EXISTS attempts (     -- every attempt of a job run, scored by its checker
+            id INTEGER PRIMARY KEY, job TEXT NOT NULL, run TEXT NOT NULL,   -- run: the run's folder under runs/
+            round INTEGER NOT NULL, worker INTEGER NOT NULL,     -- round 0 is the seed
+            parent INTEGER, score REAL NOT NULL, done INTEGER NOT NULL,   -- parent: the attempt it started from
+            output TEXT NOT NULL, path TEXT NOT NULL, created_at TEXT NOT NULL)""")
         _dbs[key] = con
     return _dbs[key]
 
@@ -251,13 +256,14 @@ def awake() -> list:
     return [r for r in db().execute("SELECT * FROM runs WHERE status = 'running'").fetchall() if alive(r["pid"])]
 
 
-def start_run(name: str, start: datetime) -> int:
-    """Record a wake as started. Refuses a second wake of the same agent, or more than MAX_RUNNING at once."""
+def start_run(name: str, start: datetime, alone: bool = True) -> int:
+    """Record a wake as started. Refuses more than MAX_RUNNING at once, and (if alone) a second wake of the same
+    agent. A job's parallel workers share one name, so they pass alone=False."""
     con = db()
     con.execute("BEGIN IMMEDIATE")  # check and insert as one step, so two wakes starting together can't both pass
     try:
         running = awake()
-        if any(r["agent"] == name for r in running):
+        if alone and any(r["agent"] == name for r in running):
             raise Busy(f"{name} is already awake")
         if len(running) >= MAX_RUNNING:
             raise Busy(f"{MAX_RUNNING} agents are already awake: {', '.join(r['agent'] for r in running)}")

@@ -94,13 +94,14 @@ Fields left out take the `DEFAULTS` in `colony.py`.
 
 ## Jobs: one-off work with a checker
 Agents are staff that run for ever; a **job** is a goal that ends. `./colony job <name>` runs `jobs/<name>/` (`jobs.py`):
-- `job.toml`: `goal`, `model`, `tools`, `check` (a command; `{check}` is a temp copy of `check/`), `budget_usd`, `rounds`, `max_calls_per_round`.
-- `seed/` is copied into a fresh workspace under `runs/` (gitignored); `check/` never is, so the worker can't read or change the checker.
-- When the worker stops, **colony, not the model, runs the check** on the workspace, inside the agent sandbox (it runs the worker's code). Exit 0 means done; otherwise its output, with URLs blanked, goes back to the worker for another round, until done, `rounds` or `budget_usd`.
-- A run is a `runs` row (agent `job-<name>`), billed to one Ollama key, `OLLAMA_KEY_JOBS`; the outcome becomes a one-line report for the digest. It counts toward the 2-at-a-time limit and the monthly cap.
-- Demo: `jobs/fix-cart`, loopsmith's cart task, judged by its hidden checks. First real runs (Dec 10 2026): done in 1 round for $0.0015, once the checker was right; two runs with a broken checker cost $0.04–0.05 each in rounds spent fighting it.
-- **A checker must not trust the worker's files.** fix-cart's copies only the worker's `cart.py`, with the original tests, into a fresh temp folder, so a `pytest.ini` or `conftest.py` the worker writes can't change the result. On failure it prints the real error, or the worker can only guess. A job never asks the owner: a command the reviewer won't allow is simply declined.
-- Next steps: parallel workers sharing a pool of scored attempts (colony keeps every attempt and its score, and hands new workers the best); your own tools; a verifier agent for jobs with no automatic check.
+- `job.toml`: `goal`, `model`, `tools`, `check` (a command; `{check}` is a temp copy of `check/`), `budget_usd`, `rounds`, `workers`, `max_calls_per_round`.
+- `seed/` holds the starting files; `check/` never reaches a workspace, so no worker can read or change the checker. Every run gets a folder under `runs/` (gitignored) with every attempt in it.
+- **A pool of scored attempts** (table `attempts`). The seed is checked first. Each round starts `workers` workers side by side (colony's 2-at-a-time limit still holds; a worker waits for a slot), each in its own process, from a copy of one of the best attempts so far. It is told that attempt's score, what the checker said about it (URLs blanked) and how the others scored; worker 2 onwards is asked to try a different approach.
+- **Colony, not the model, scores each attempt**: it runs `check` on the files inside the agent sandbox (it runs the worker's code). Exit 0 means the goal is met; the score is the checker's last `SCORE: <number>` line, higher is better (without one: 1 if met, else 0). The run stops when an attempt meets the goal, after `rounds`, or at `budget_usd` (shared by all its workers).
+- Workers of a job share the name `job-<name>`, one Ollama key (`OLLAMA_KEY_JOBS`) and the job's budget; the run ends with a one-line report for the digest. A job never asks the owner: a command the reviewer won't allow is declined.
+- **A checker must not trust the worker's files.** fix-cart's copies only `cart.py`, with the original tests, into a fresh folder; short-route reads the cities from its own copy. On failure, print the real error, or workers can only guess.
+- Demos: `fix-cart` (pass/fail; done in 1 round for $0.0015) and `short-route` (shortest route through 40 cities, scored by length; both parallel workers reached 5094.5, the best known, in round 1 for $0.018: too easy to need later rounds).
+- Next: your own tools; a verifier agent for jobs with no automatic check.
 
 ## Talking to the owner: one Telegram bot, kept quiet
 All `report` and `ask_human` calls go through a **gateway** in the daemon. Agents never message Telegram directly.

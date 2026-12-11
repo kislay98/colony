@@ -978,6 +978,7 @@ def test_the_digest_uses_each_agents_latest_wake_that_did_something(root, telegr
 CHECK_PY = """import pathlib, sys
 got = pathlib.Path("answer.txt").read_text().strip()
 print(f"answer is {got}; details at https://example.com/x?leak=1")
+print(f"SCORE: {int(got)}")
 sys.exit(0 if got == "42" else 1)
 """
 
@@ -993,45 +994,59 @@ def add_job(root, check='python3 {check}/check.py', **extra):
     (job / "job.toml").write_text("".join(f"{k} = {json.dumps(v)}\n" for k, v in fields.items()))
 
 
+def attempts():
+    return colony.db().execute("SELECT * FROM attempts ORDER BY id").fetchall()
+
+
 def test_a_job_keeps_going_on_the_checkers_feedback_until_it_passes(root):
     add_job(root)
     client, sent = fake_client([("write_file", {"path": "answer.txt", "content": "41"})], "Done.",
                                [("write_file", {"path": "answer.txt", "content": "42"})], "Done.")
     result = jobs.run("demo", client=client)
 
-    assert (result["done"], result["rounds"]) == (True, 2)
-    feedback = sent[2]["messages"][-1]["content"]
-    assert feedback.startswith("The checker says the job isn't done (round 1 of 3)") and "answer is 41" in feedback
-    assert "example.com" not in feedback and "[a URL]" in feedback  # the checker's output can't add fetchable URLs
-    assert not (pathlib.Path(result["workspace"]) / "check.py").exists()
-    run = colony.last_run("job-demo")
-    assert (run["status"], run["headline"][:16]) == ("ok", "Done in 2 rounds")
-    assert colony.db().execute("SELECT text FROM reports").fetchone()[0].startswith("Job demo: done in 2 rounds")
+    assert (result["done"], result["rounds"], result["score"]) == (True, 2, 42)
+    prompt = sent[2]["messages"][1]["content"]  # round 2 starts from round 1's attempt, with what the checker said
+    assert "You start from attempt #2 from round 1" in prompt and "scored it 41" in prompt and "answer is 41" in prompt
+    assert "example.com" not in prompt and "[a URL]" in prompt  # the checker's output can't add fetchable URLs
+    assert not (pathlib.Path(result["best"]) / "check.py").exists()
+    assert colony.last_run("job-demo")["headline"] == "Round 2, worker 1: scored 42, meets the goal"
+    report = colony.db().execute("SELECT text FROM reports").fetchone()[0]
+    assert report.startswith("Job demo: met the goal after 2 rounds and 2 attempts, best score 42")
+
+
+def test_workers_build_on_the_best_attempts_in_the_pool(root):
+    add_job(root, workers=2)
+    client, sent = fake_client(
+        [("write_file", {"path": "answer.txt", "content": "10"})], "Done.",   # round 1, worker 1
+        [("write_file", {"path": "answer.txt", "content": "20"})], "Done.",   # round 1, worker 2
+        [("read_file", {"path": "answer.txt"})], [("write_file", {"path": "answer.txt", "content": "42"})], "Done.",
+        [("read_file", {"path": "answer.txt"})], [("write_file", {"path": "answer.txt", "content": "15"})], "Done.")
+    result = jobs.run("demo", client=client)
+
+    assert (result["done"], result["rounds"], result["score"], result["attempts"]) == (True, 2, 42, 4)
+    assert sent[5]["messages"][-1]["content"] == "20"  # round 2's worker 1 started from the best attempt's files
+    assert sent[8]["messages"][-1]["content"] == "10"  # worker 2 from the second best
+    assert "as worker 2, try a different approach" in sent[7]["messages"][1]["content"]
+    pool = {(a["round"], a["worker"]): a for a in attempts()}
+    assert pool[(2, 1)]["parent"] == pool[(1, 2)]["id"] and pool[(2, 2)]["parent"] == pool[(1, 1)]["id"]
+    assert [a["score"] for a in attempts()] == [0, 10, 20, 42, 15]
 
 
 def test_the_checker_is_hidden_from_the_worker_and_sandboxed(root):
-    add_job(root, check="cat ../../job.toml", rounds=1)  # the checker runs the worker's code: it gets the same fence
-    client, _ = fake_client([("read_file", {"path": "../../check/check.py"})], "Done.")
+    add_job(root, check="cat ../../../job.toml", rounds=1)  # the checker runs the worker's code: it gets the same fence
+    client, sent = fake_client([("read_file", {"path": "../../../check/check.py"})], "Done.")
     result = jobs.run("demo", client=client)
     assert not result["done"] and "Operation not permitted" in result["output"]
-    assert colony.last_run("job-demo")["status"] == "failed"
+    assert sent[1]["messages"][-1]["content"].startswith("ERROR PermissionError")
 
 
 def test_a_job_stops_at_its_budget(root, full_price):
     add_job(root)
     client, _ = fake_client(*writes(5), usage=BIG)  # $0.30 a call, budget $0.25
     result = jobs.run("demo", client=client)
-    assert not result["done"] and result["error"].startswith("budget reached")
-    assert colony.last_run("job-demo")["calls"] == 1
-
-
-def test_colonyd_closes_a_job_run_whose_process_died(root, daemon, dead_pid):
-    colony.set_paused("a", True)
-    colony.set_paused("b", True)
-    run = add_run("job-demo", "running", started=NOW - timedelta(hours=1), pid=dead_pid)
-    colonyd.tick(NOW)
-    row = colony.db().execute("SELECT status, error FROM runs WHERE id = ?", (run,)).fetchone()
-    assert tuple(row) == ("failed", "the job process ended without finishing")
+    assert not result["done"] and result["stopped"] == "budget" and result["rounds"] == 1
+    run = colony.last_run("job-demo")
+    assert run["calls"] == 1 and run["error"].startswith("budget reached")
 
 
 def test_pytest_runs_in_a_job_workspace_and_a_job_never_asks_the_owner(root):
@@ -1044,3 +1059,12 @@ def test_pytest_runs_in_a_job_workspace_and_a_job_never_asks_the_owner(root):
     result = jobs.run("demo", client=client)
     assert result["done"], result["output"]
     assert colony.db().execute("SELECT COUNT(*) FROM questions").fetchone()[0] == 0  # declined, not asked
+
+
+def test_colonyd_closes_a_job_run_whose_process_died(root, daemon, dead_pid):
+    colony.set_paused("a", True)
+    colony.set_paused("b", True)
+    run = add_run("job-demo", "running", started=NOW - timedelta(hours=1), pid=dead_pid)
+    colonyd.tick(NOW)
+    row = colony.db().execute("SELECT status, error FROM runs WHERE id = ?", (run,)).fetchone()
+    assert tuple(row) == ("failed", "the job process ended without finishing")

@@ -1,0 +1,12 @@
+# A scored job: the score varies, so each round can build on the shortest routes found so far.
+name = "short-route"
+goal = """cities.txt lists 40 cities, one "x y" per line: city i is on line i (counting from 0).
+Write route.txt: all 40 city numbers, one per line, in the order to visit them. The route returns from the
+last city to the first. Make the whole closed route as short as you can. You may write and run Python."""
+model = "deepseek-v4.1-flash"
+tools = ["read_file", "write_file", "edit_file", "search", "run_bash"]
+check = "python3 {check}/check.py ."
+budget_usd = 0.30
+rounds = 3
+workers = 2
+max_calls_per_round = 20

@@ -103,3 +103,21 @@ Nemotron 3.5 Decision 8B: still unreleased (llama.cpp #33620 open, last updated 
 Next wake needs: Friday end-of-week sweep — refresh llmbenchmark.ai/best/cheapest-working-answer (last read 9 Dec) and the AA Coding Agent Index (ai.vilinski.dev/coding-agents, last in digest 6 Dec), since neither was refreshed today. Still pending: Nemotron 3.5 Decision weights, any Flint 1.1 outside run, any full-suite Qwen4 run with network state stated, and reproduction of the +14.6 pt LoRA speed-vs-capability confusion. Consider whether the two-week-old 12-01/12-03 items still earn their lines on Friday.
 
 Next wake: 2026-12-11 Fri 09:00 IST (End-of-week sweep: refresh cost-per-task and harness index, Nemotron weights due 15 Dec). 15 calls, 257,463 in (237,866 cached) / 6,894 out, $0.0078.
+
+## 2026-12-11 Fri 09:51 IST: Added 3 items: ZAYA1.5-8B at 1.3B active, Nanbeige4.3-3B, Amazon pointer compaction paper
+Friday main sweep. Digest 48 → 54 lines, still well under 100; oldest item 12-01 (10 days), nothing stale enough to drop.
+
+Added (digest, newest first):
+1. 2026-12-10 — Zyphra ZAYA1.5-8B-Diffusion, Apache 2.0, 8.8B total / 1.3B active (0.75B excl. embeddings), 131K ctx, 9.5B checkpoint incl. 0.67B diffusion heads, GGUF + day-0 vLLM images. Verified 61.1% but on the Hermes harness; SWE-bench Pro v2 on Pi (58.3); Terminal-Bench 2.1 on Terminus-2 only 27.7 (Flint 1.1 = 64.5 same suite) → strong single-shot SWE, weak long-horizon terminal. Vendor-run, but harness named per row and each row runs all models on the same harness, which is better practice than most cards. Self-speculative diffusion decoding: 2.1x faster, same output distribution — the reusable cost lever (they measured 17-65% of agent-generated tokens sit inside repeats of ≥8 tokens; acceptance ~5-7 tokens on repeated text).
+2. 2026-12-10 — Nanbeige4.3-3B, Apache 2.0, 3B non-embedding Looped Transformer, 524K ctx, on-policy distilled from own 33B teacher; claims SWE-bench Pro 67.85%, all self-reported on the lab's own 41-benchmark sweep. Flagged clearly as unverified.
+3. 2026-12-08 — Context Bookmarking (arXiv 2612.12493, Amazon, 8 Dec): 32K working context with typed pointers + load(id) vs strongest irrecoverable baseline, +1.2/+0.1/+5.6/+3.9 pts (Verified/Pro/TB2/BC-Plus), cheaper on all four, 32K ≥ own 200K on 3 of 4; load 0.06 s, loaded text 1.2% of input tokens on BC-Plus and <0.1% on code benches. Flagged one-lab/own-framework/no replication. Added a Techniques line framing it as "recoverable beats irrecoverable compaction", with CliffCompaction as the cheap half.
+
+Also: cost-per-task board re-read 10 Dec — $0.01 DeepSeek V4 Flash 0731 lead and $0.71 median unchanged (edited the 12-07 line rather than adding an item); AA/vilinski chart refreshed 04:00 UTC 11 Dec but renders only as a chart, no numbers in text — not usable, drop from the source rotation.
+
+Answered coordinator (#16, reply to #15): demonstrated vs not-demonstrated vs porting split; said the 5.6 pts is vs the summarising baseline, not vs the 200K agent, and that it changes no per-model cost figure — only the standing compaction advice. Reported one line to owner on the CB result.
+
+Pending checks: Nemotron 3.5 Decision 8B still NOT released (llama.cpp PR #33620 open, updated 9 Dec; SGLang PR #51364 merged 7 Dec; due 15 Dec, with far less pre-release signal than I expected). MiniMax M4 weights still not out (README "soon"; no change to existing item). Flint 1.1 still no outside run. GLM-5.4 no change.
+
+Next wake (Mon 14 Dec 09:30): weekend + Monday releases, then Nemotron weights on 15 Dec (check HF repo files, not just a linked repo); watch for an independent ZAYA1.5 run — if a real harness reproduces 61.1% Verified at 1.3B active that is a cheap-subagent story; also any outside Context Bookmarking replication or code release, and a full-suite Qwen4 run with network state stated.
+
+Next wake: 2026-12-11 Fri 12:51 IST (Monday sweep for weekend releases, ahead of Nemotron 3.5 Decision weights due 15 Dec). 30 calls, 978,638 in (916,736 cached) / 14,668 out, $0.0208.
