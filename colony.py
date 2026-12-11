@@ -394,7 +394,6 @@ def metered(client, name: str, cfg: dict, run_id: int):
     """The model client as the loop sees it. It prices every call as it happens and keeps the run's row current;
     before each of the loop's own calls (the call boundary) it raises OverBudget once a budget is used up."""
     price = prices()[cfg["model"]]
-    totals = {"calls": 0, "input": 0, "cached": 0, "output": 0, "cost": 0.0}
 
     def create(**kw):
         # Only calls offering tools are the loop's; the reviewer's and summariser's are small, and stopping one
@@ -406,17 +405,15 @@ def metered(client, name: str, cfg: dict, run_id: int):
             if why := over_allowance(name, cfg, now):
                 raise OverBudget(why, monthly=False)
         response = client.chat.completions.create(**kw)
-        totals["calls"] += 1
+        n = {"input": 0, "cached": 0, "output": 0}
         if u := getattr(response, "usage", None):
             details = getattr(u, "prompt_tokens_details", None)
             n = {"input": u.prompt_tokens, "output": u.completion_tokens,
                  "cached": (getattr(details, "cached_tokens", None) if details else None) or 0}
-            for k, v in n.items():
-                totals[k] += v
-            totals["cost"] += cost(n, price, datetime.now(IST))
-        db().execute("UPDATE runs SET calls = ?, input = ?, cached = ?, output = ?, cost_usd = ? WHERE id = ?",
-                     (totals["calls"], totals["input"], totals["cached"], totals["output"], round(totals["cost"], 6),
-                      run_id))
+        # Added to the row, not written over it: a job's reviewer bills the same run at its own model's price.
+        db().execute("UPDATE runs SET calls = calls + 1, input = input + ?, cached = cached + ?, output = output + ?, "
+                     "cost_usd = round(cost_usd + ?, 6) WHERE id = ?",
+                     (n["input"], n["cached"], n["output"], cost(n, price, datetime.now(IST)), run_id))
         return response
 
     return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))

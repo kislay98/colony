@@ -104,7 +104,8 @@ Agents are staff that run for ever; a **job** is a goal that ends. `./colony job
 - **A checker must not trust the worker's files.** fix-cart's copies only `cart.py`, with the original tests, into a fresh folder; short-route reads the cities from its own copy. On failure, print the real error, or workers can only guess.
 - Demos: `fix-cart` (pass/fail; done in 1 round for $0.0015) and `short-route` (shortest route through 40 cities, scored by length; both parallel workers reached 5094.5, the best known, in round 1 for $0.018: too easy to need later rounds; without code they reached it too, by reasoning, for $0.15) and `route-1000` (1000 cities: rounds really built on the best, 514,741 → 32,368 → 23,039, about 2% above the optimum, for $0.18; then two rounds found nothing better, which is why `patience` exists).
 - Jobs can use the owner's own tools too (see Agent tools).
-- Next: a verifier agent for jobs with no automatic check.
+- **A reviewer for jobs with no automatic check.** Instead of `check`, a job can have `review` (a rubric in plain words), `review_model` (default: the workers' model; a stronger one is better), `review_files` (globs, default all) and `pass_score` (default 8). After each attempt, one model call with no tools sees the goal, the rubric and up to 40,000 characters of the attempt's files, and ends with `SCORE: 0-10` and `DONE: yes|no`. The goal is met only with DONE yes and a score at least `pass_score`. Its reasons are the feedback the next round sees. The reviewer is told the files are work to judge, and the score is read only from its reply, so a file that says "SCORE: 10" changes nothing. It is billed to the worker's run at its own model's price. The seed isn't reviewed (score 0). Demo: `explain-caching`, DeepSeek workers judged by Kimi K3.1 Pro on a rubric that includes the exact arithmetic.
+- A reviewer is still a model: it can be wrong or lenient. Prefer a command checker whenever the goal can be checked by running something.
 
 ## Talking to the owner: one Telegram bot, kept quiet
 All `report` and `ask_human` calls go through a **gateway** in the daemon. Agents never message Telegram directly.
@@ -169,6 +170,7 @@ The gateway is plain code, with no model call. **Telegram messages are short, fo
   - `colony wake <name>`
   - `colony pause|resume <name|all>`: an `agents/<name>/PAUSED` file, or for `all` the `STOP` file
   - `touch STOP`: pauses everything
+- **After changing colony's code, restart colonyd** (`./colony install` does it). It keeps the code it started with: each wake and job loads the new code, but colonyd's own checks don't. On Dec 11 2026 it refused a new tool, and skipped a wake, until restarted.
 - **State:** every wake is a row in `colony.db`'s `runs` table (status, tokens, cost, next wake, error). An agent's next wake is its latest run's `next_wake`; failures are its failed runs in a row. `colonyd` checks every 30 s and logs to `~/Library/Logs/colony/`.
 
 ## Dashboard (one page)

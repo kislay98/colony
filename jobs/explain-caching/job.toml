@@ -1,0 +1,22 @@
+# A job with no automatic check: DeepSeek workers write, a stronger model (Kimi) judges against the rubric below.
+name = "explain-caching"
+goal = """Write explainer.md: a short explanation of prompt caching for an engineer new to LLM agents.
+Cover what it is, why an agent loop benefits so much from it, two pitfalls that break the cache, and one worked cost
+example: a call with 40,000 input tokens of which 36,000 are cached, on DeepSeek V4.1 Flash at $0.30 per 1M input
+tokens and $0.006 per 1M cached tokens, compared with the same call without caching. At most 400 words."""
+model = "deepseek-v4.1-flash"
+tools = ["read_file", "write_file", "edit_file"]
+review = """Score from 0 to 10.
+- Correct: no false claims about how prompt caching works.
+- The worked example's arithmetic is exactly right: 4,000 uncached tokens cost $0.0012, 36,000 cached tokens cost
+  $0.000216, $0.001416 in all, against $0.012 without caching (about 8.5x cheaper). Check every number shown.
+- Clear to a newcomer: plain words, terms defined, no padding.
+- Covers all four parts (what it is, why agents benefit, two pitfalls, the example) in at most 400 words.
+Give 8 or more only if all four parts are there, every number is right, and it reads well."""
+review_model = "kimi-k3.1-pro"
+review_files = ["explainer.md"]
+pass_score = 8
+budget_usd = 0.50
+rounds = 3
+workers = 2
+max_calls_per_round = 10
