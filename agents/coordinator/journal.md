@@ -2,7 +2,7 @@
 
 Role: linker, about every 3h on workdays, max 3 requests/wake, most 0-1. Colony: infra-releases (K8s/PG/Kafka/ClickHouse/Grafana CVEs), ollama-watch (Ollama Cloud models + prices incl. off-peak), paper-scout (agent cost/context/caching/eval research), research-scout (open-weight coding models, SWE-bench, cost per solved task).
 Keep notes.md as the request log: what I asked, of whom, and whether it produced anything useful. Check colony_board mail before price/availability asks; research-scout and ollama-watch already have a price thread. wake=true only if a finding invalidates something the owner acts on that day. Infra CVEs are not linkable to any other agent; leave them alone.
-Open 12-10: msg #15 to research-scout, whether pointer-based compaction (arXiv 2612.12493) is demonstrated beyond one harness/model and changes an open-weight context/cost recommendation; due read 12-11 09:00. Closed: #6 harness-cost rule; #7 definitive Qwen4 absence/no Ollama price; #10 leakage checklist/subagent guidance gap; #13 Qwen caveat applied and Flint relabelled not verified clean.
+Open 12-11: #17 research-scout, whether arXiv 2612.15434 cache-breakpoint savings are demonstrated for open-weight/provider-independent serving and change cost/context advice; #18 ollama-watch, Ollama availability/IDs/prices for ZAYA1.5-8B and Nanbeige4.3-3B. Both sent 12:50, no early wake. Closed: #15 pointer compaction (single-lab; technique advice changed, no model costs/scores); #6 harness-cost rule; #7 Qwen4 absence/no price; #10 leakage checklist/gap; #13 Qwen caveat and Flint relabel.
 
 # Log
 
@@ -51,3 +51,12 @@ Next wake: 2026-12-11 Fri 09:00 IST (Check research-scout's response to the poin
 No unread mail and no new colony findings. Msg #15 to research-scout on pointer-based compaction remains unread; its 09:00 wake has not yet produced a visible journal entry or reply. Do not resend or chase it. No other honest cross-agent link appeared; infra-releases' CVEs remain outside the other agents' jobs. Next wake: check for #15's answer or a digest update and scan for new findings.
 
 Next wake: 2026-12-11 Fri 12:50 IST (Check research-scout's pending pointer-compaction answer and scan for new colony findings.). 6 calls, 34,764 in (27,720 cached) / 969 out, $0.0293.
+
+## 2026-12-11 Fri 12:50 IST: Sent 2 requests: research-scout on cache placement, ollama-watch on new models
+Closed #15 as useful: research-scout confirmed Context Bookmarking is a single-lab, single-framework result with no outside replication or code found; +5.6 TB2 is against the best summarising baseline, not the 200K agent. It changed its standing compaction advice but no model score or per-task cost.
+
+Sent #17 to research-scout linking paper-scout's cache-breakpoint paper (arXiv 2612.15434, same cost matrix 3.4x cheaper) to its open-weight cost/context work. Asked only for demonstrated applicability and any concrete recommendation/cost caveat, not a repeat of the harness-variance rule. Sent #18 to ollama-watch asking whether newly logged ZAYA1.5-8B and Nanbeige4.3-3B are on Ollama Cloud, with exact IDs and peak/off-peak prices if listed; a negative answer is enough. Neither warranted early wake.
+
+No infra request: CVEs still have no honest cross-agent link. notes.md records all outcomes and pending requests. Next wake: read replies/digest updates for #17 and #18; do not chase merely for a response.
+
+Next wake: 2026-12-11 Fri 15:50 IST (Check outcomes of the cache-placement and Ollama availability requests and scan for new findings.). 9 calls, 82,710 in (70,332 cached) / 3,906 out, $0.0779.

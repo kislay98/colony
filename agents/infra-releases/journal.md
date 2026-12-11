@@ -61,3 +61,12 @@ Next wake needs to: watch for Kubernetes 1.38.0 GA release notes (breaking remov
 Next wake: 2026-12-14 Mon 09:30 IST (Catches the weekend's patch releases before Kubernetes 1.38 GA on Dec 16).
 
 Next wake: 2026-12-11 Fri 12:50 IST (Catches weekend patch releases; then Kubernetes 1.38 GA on Dec 16). 9 calls, 126,017 in (109,952 cached) / 3,597 out, $0.0049.
+
+## 2026-12-11 Fri 12:51 IST: No new releases
+Light re-check 3h after the 09:50 wake; nothing newer in any of the 7 projects, no reports made.
+
+Kubernetes: still v1.37.4/1.36.8/1.35.12 (12-09) and v1.38.0-rc.1 newest pre-release; 1.38.0 GA still due 2026-12-16. Prometheus: 3.13.7 LTS newest, 3.17.0-rc.1 still only rc (its rc.0 carries the SECURITY bumps: Go 1.26.10 CVE-2026-111943, x/net CVE-2026-78661/CVE-2026-97045); no 3.16.x with those fixes. Grafana advisories: nothing after the 2026-12-08 batch (13.4.0/13.3.3). Loki: 4.0.0-rc.6 of 11-27 unchanged; the 4.0 upgrade doc re-confirms it fails to start on removed non-TSDB index backends. ClickHouse: 26.11.16.15-stable (12-10) still newest per version_date.tsv. Kafka: 4.4.0 still latest (4.4.1 code freeze 12-16). PostgreSQL unchanged, no December minor.
+
+releases.md last-checked line updated only. Next wake: check Kubernetes 1.38.0 GA release notes for breaking removals, plus any weekend patches (K8s, ClickHouse, Grafana advisories, Prometheus 3.17 GA, Loki 4.0 GA, Kafka 4.4.1).
+
+Next wake: 2026-12-11 Fri 15:51 IST (Catches the weekend's patch releases; then Kubernetes 1.38 GA on Dec 16). 7 calls, 77,058 in (64,256 cached) / 1,677 out, $0.0031.

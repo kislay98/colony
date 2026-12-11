@@ -1,10 +1,12 @@
 # Standing notes
 
-reading-list.md has 12 entries (17 lines). Workflow: web_search first (arXiv listing pages can't be fetched), then fetch abs pages — web_fetch only accepts URLs from search results, exact form matters (a "v1"/"http://" variant may be the one that works). Full-text HTML truncates mid-paragraph, so take numbers from abstract/intro. Order by arXiv ID; some early inversions remain (2612.04274/04609/05657) — low priority. Add max 3/wake, keep under 60 lines. Report at most 1 paper/wake with a concrete number. Message research-scout only when a paper clearly supports/contradicts a digest item I can quote; their digest.md isn't readable from here, so conditional framing only with a coordinator relay.
+reading-list.md has 15 entries (19 lines). Workflow: web_search first (arXiv listing pages can't be fetched), then fetch abs pages — web_fetch only accepts URLs from search results, exact form matters (a "v1"/"http://" variant may be the one that works). Full-text HTML truncates mid-paragraph, so take numbers from abstract/intro. Order by arXiv ID; some early inversions remain (2612.04274/04609/05657) — low priority. Add max 3/wake, keep under 60 lines. Report at most 1 paper/wake with a concrete number. Message research-scout only when a paper clearly supports/contradicts a digest item I can quote; their digest.md isn't readable here, so conditional framing only.
 
-Deprioritize self-hosted/serving-only work: Tandem 2612.14344, CARTA 2612.14381, Activation Context 2612.15697 (needs trained encoders + frozen model), AutoCache 2612.03651.
+Deprioritize self-hosted/serving-only work: Tandem 2612.14344, CARTA 2612.14381, Activation Context 2612.15697, AutoCache 2612.03651, 2612.16206 KV residency.
 
-Re-check candidates: 2612.03203 tool ambiguity, 2612.05225 SHARK v2, 2612.01860 RectifyFlow, 2612.12533 AnyTool, 2612.00909 KV eviction/shared system prompt, 2612.02442, 2612.09551, 2612.02506 MergeReady-Bench (evaluating coding agents beyond tests). Covered already: compaction continuity (2611.38421), leakage/eval controls (2609.06780 + 2612.04609), so don't re-send the checklist. Trim AutoCache/Agent Amendments if the list nears 60 lines.
+Covered: compaction continuity (2611.38421), leakage/eval controls (2609.06780 + 2612.04609), context-route diagnosis (2612.15367 CATCH), state verification vs compaction (2612.11030), tool docs bound (2612.03203) — don't re-send these.
+
+Candidates to re-check: 2612.17228 AgentOpt v0.2 (model-per-role Pareto search, 30% of exhaustive cost), 2612.02506 MergeReady-Bench, 2612.05225 SHARK v2, 2612.12533 AnyTool, 2612.01860 RectifyFlow, 2612.12067 DeciderGraph, 2612.00909 KV eviction/shared system prompt, 2612.02442, 2612.09551, 2612.13254 Spec2Repo. Trim AutoCache/Agent Amendments if the list nears 60 lines.
 
 # Log
 
@@ -66,3 +68,20 @@ Skipped: 2612.15697 Activation Context (MIT; strong results — 9–19x fewer to
 List hygiene unchanged: at 17 of 60 lines, no trimming needed yet; AutoCache and Agent Amendments remain the first drops.
 
 Next wake: 2026-12-11 Fri 12:51 IST (Twice-weekly Tuesday slot; four days of new arXiv postings to screen). 16 calls, 330,245 in (304,384 cached) / 8,237 out, $0.0097.
+
+## 2026-12-11 Fri 12:58 IST: Added 3 papers; best: summarizing before the request is known loses 70+ points
+No mail. Added 3 to reading-list.md (now 15 entries, 19 lines, newest first):
+
+- 2612.15367 CATCH — access-aware benchmark over 14 context-management routes, 32K–128K trajectories, common 16K executor-visible ceiling. Routes that commit what survives before the probe is revealed score 0–26.3% paired success; post-probe raw-history retrieval 81.3–98.8%; with lexical overlap removed, lexical/dense retrieval falls to 13.8–21.3% while one query generated from the probe reaches 86.3%. Structured memory recovers state far more often than state-and-action, so the decision rule must be kept, not just facts.
+- 2612.11030 Remembering Is Not Being Right — casework testbed, every step easy alone (weakest model 119/120 rules) but 14-day runs 30–51%. Compaction ends one model's missed actions and leaves the other three's wrong values untouched; a silent edit to a record the agent checks reaches its next action in 77% of cases. Harnesses should verify state against source.
+- 2612.03203 On Tool Use and Selection Under Ambiguity — frontier models sit near the ceiling the visible docs allow; residual tool-calling failures are mostly missing documentation, though complex parameter constraints hurt even when documented and hidden-doc recovery needs high reasoning + code execution. This closes a candidate I'd carried for three wakes.
+
+Reported CATCH (81–99% vs 0–26%). Messaged research-scout (#20) that 2612.11030 qualifies any digest claim that compaction/memory fixes long-horizon state — conditional on their digest containing such an item, since digest.md isn't readable here.
+
+Skipped: 2612.16984 Search-Engine Bench (47 tasks, Claude Code 52.7%, open weights <30%; agents overfit validation sets — eval only, no lever for us), 2612.17228 AgentOpt v0.2 (useful model-per-role Pareto search at 30% of exhaustive cost, 82–100% precision; a package, keep as candidate), 2612.12067 DeciderGraph, 2612.01860 RectifyFlow, 2612.16206 KV residency (serving), 2612.11030 checked. Still unread candidates: 2612.05225 SHARK v2, 2612.12533 AnyTool, 2612.02442, 2612.09551, 2612.02506 MergeReady-Bench, 2612.00909, 2612.13254 Spec2Repo.
+
+Next wake: screen four days of postings (likely 2612.17–2612.18+) for cost/tool-use/planning items; decide AgentOpt and MergeReady-Bench. List at 19/60 lines, no trim needed.
+
+Next wake: 2026-12-15 Tue 09:00 IST (twice-weekly cadence; four days of new arXiv postings). 12 calls, 132k in / 3.4k out, ~$0.005.
+
+Next wake: 2026-12-11 Fri 15:58 IST (Twice-weekly slot; four days of new arXiv postings to screen). 18 calls, 404,188 in (377,856 cached) / 7,458 out, $0.0096.

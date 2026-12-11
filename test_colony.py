@@ -1068,3 +1068,16 @@ def test_colonyd_closes_a_job_run_whose_process_died(root, daemon, dead_pid):
     colonyd.tick(NOW)
     row = colony.db().execute("SELECT status, error FROM runs WHERE id = ?", (run,)).fetchone()
     assert tuple(row) == ("failed", "the job process ended without finishing")
+
+
+def test_a_job_stops_once_rounds_stop_improving_and_says_so_first(root):
+    add_job(root, rounds=6)  # patience defaults to 2
+    client, sent = fake_client(*[[("write_file", {"path": "answer.txt", "content": v})] if i % 2 == 0 else "Done."
+                                 for v in ("10", "5", "7") for i in (0, 1)])
+    result = jobs.run("demo", client=client)
+
+    assert (result["stopped"], result["rounds"], result["score"]) == ("stalled", 3, 10)  # rounds 2 and 3 found less than 10
+    assert "hasn't improved" not in sent[2]["messages"][1]["content"]  # round 2: round 1 had improved
+    assert "The best score hasn't improved for 1 round: small refinements have run out. Look for a bigger change." \
+        in sent[4]["messages"][1]["content"]  # round 3, after round 2 found nothing better
+    assert "(stopped: stalled)" in colony.db().execute("SELECT text FROM reports").fetchone()[0]

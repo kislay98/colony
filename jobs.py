@@ -13,7 +13,8 @@ side (at most colony's 2 at once), each from a copy of one of the best attempts 
 checker said about it and how the others scored. When a worker stops, colony, not the model, runs the check
 command on its files, inside the agent sandbox, since it runs the worker's code. The checker's exit code 0 means
 the goal is met; its score is its last "SCORE: <number>" line, higher is better (without one: 1 if met, else 0).
-The run stops when an attempt meets the goal, after `rounds`, or at `budget_usd`. This is a small version of
+The run stops when an attempt meets the goal, after `rounds`, at `budget_usd`, or once `patience` rounds in a row
+found nothing better (workers are told when the last round didn't improve, so they try bigger changes). This is a small version of
 search with a judge: many attempts, kept only on the checker's word.
 """
 
@@ -34,7 +35,8 @@ from colony import IST, db, iso, loop
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 DEFAULTS = {"model": "deepseek-v4.1-flash", "tools": ["read_file", "write_file", "edit_file", "search", "run_bash"],
-            "check": "", "budget_usd": 0.50, "rounds": 3, "workers": 1, "max_calls_per_round": 30}
+            "check": "", "budget_usd": 0.50, "rounds": 3, "workers": 1, "max_calls_per_round": 30,
+            "patience": 2}  # rounds in a row without a better score before the run stops
 SYSTEM = ("You are a worker on a one-off job that colony runs for its owner. Nobody is watching and no person can "
           "approve anything. You can only read and write files in your workspace, the current folder. When you "
           "think you're done, reply with one short line and stop: colony then runs a checker you can't see, which "
@@ -89,6 +91,17 @@ def best(name: str, run: str, n: int) -> list:
                         (name, run, n)).fetchall()
 
 
+def stalled(name: str, run: str, rnd: int) -> int:
+    """How many rounds in a row, up to and including `rnd`, ended without beating the best score before them."""
+    scores = db().execute("SELECT round, MAX(score) FROM attempts WHERE job = ? AND run = ? AND round <= ? "
+                          "GROUP BY round ORDER BY round", (name, run, rnd)).fetchall()
+    best_so_far, streak = None, 0
+    for _, top in scores:
+        streak = 0 if best_so_far is None or top > best_so_far else streak + 1
+        best_so_far = top if best_so_far is None else max(best_so_far, top)
+    return streak
+
+
 def blank_urls(text: str) -> str:
     """The checker's output can quote a worker's code: its URLs must not become fetchable, the way URLs in the
     owner's own messages are."""
@@ -123,7 +136,11 @@ def worker(name: str, run: str, rnd: int, k: int, parent_id: int, base: float, c
               f"said about it:\n\n{blank_urls(parent['output'].strip())}\n\nScores so far, best first: {others}. Higher "
               "is better. Improve on it."
               + ("" if k == 1 else f" Other workers start this round too, some from the same files: as worker {k}, "
-                 "try a different approach from the most obvious one."))
+                 "try a different approach from the most obvious one.")
+              + ("" if not (stuck := stalled(name, run, rnd - 1)) else
+                 f"\n\nThe best score hasn't improved for {stuck} round{'s' if stuck > 1 else ''}: small refinements "
+                 "have run out. " + ("Look for a bigger change." if k == 1 else
+                 "Try something substantially different: another method, a fresh start, or a large change.")))
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
     print(f"[{agent}] round {rnd}, worker {k}: from #{parent['id']} ({parent['score']:g}), in {workspace}", flush=True)
     error, cwd = None, os.getcwd()
@@ -188,6 +205,9 @@ def run(name: str, client=None) -> dict:
         print(f"[{agent}] after round {rounds}: best #{top['id']} scored {top['score']:g}", flush=True)
         if top["done"]:
             stopped = "done"
+            break
+        if stalled(name, run, rounds) >= cfg["patience"]:
+            stopped = "stalled"
             break
         if colony.spent(colony.periods(start)[0], agent) - base >= cfg["budget_usd"]:
             stopped = "budget"

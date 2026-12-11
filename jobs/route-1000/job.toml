@@ -1,0 +1,15 @@
+# A job too big for one attempt: 1000 cities. Each round starts from the shortest routes found so far, so
+# later workers keep shortening the best route instead of starting over.
+name = "route-1000"
+goal = """cities.txt lists 1000 cities, one "x y" per line: city i is on line i (counting from 0).
+route.txt holds a route: all 1000 city numbers, one per line, in the order to visit them, returning from the last
+city to the first. Make the whole closed route as short as you can, and leave the result in route.txt.
+Start from the route.txt you were given: it is the best found so far, so improve it rather than start over.
+Write and run Python. Each command you run is stopped after 2 minutes, so save progress to route.txt as you go."""
+model = "deepseek-v4.1-flash"
+tools = ["read_file", "write_file", "edit_file", "search", "run_bash"]
+check = "python3 {check}/check.py ."
+budget_usd = 0.50
+rounds = 4
+workers = 2
+max_calls_per_round = 15

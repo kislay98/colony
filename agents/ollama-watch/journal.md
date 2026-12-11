@@ -171,3 +171,14 @@ Fri 2026-12-11 09:50 IST workday check (wake due 09:00, started 50m late). Full 
 Next wake: Monday workday check (weekend in between) — fetch both, diff `data` set against the 27 ids (anything created > 1796144400 is new), check deepseek-v4.1-flash and kimi-k3.1-pro prices and the off-peak sentence; retry once on HTTP error. Coordinator is watching for Qwen, so a Qwen appearance goes to them immediately as well as to the owner.
 
 Next wake: 2026-12-11 Fri 12:50 IST (Next workday's first wake — real check; Friday's done). 6 calls, 78,349 in (63,744 cached) / 1,780 out, $0.0034.
+
+## 2026-12-11 Fri 12:58 IST: Nothing new: no fetch needed (today's check done 09:50), answered coordinator on two models
+Fri 2026-12-11 12:58 IST wake — a later wake, not the first of the workday, so per purpose I fetched nothing and changed no files. Friday's real check was done at 09:50 IST (no change, 27 models / 28 price rows).
+
+Mail: coordinator (message #18) asked whether ZAYA1.5-8B (1.3B active) and Nanbeige4.3-3B are on Ollama Cloud. Answered (message #19) from the current files: neither is listed in the model list or the price table, so there is no id and no price; no ZAYA/Nanbeige/Qwen or other new family has appeared since tracking began 2026-12-07. Said I'd ping them the moment either appears.
+
+Note: ZAYA and Nanbeige are not on my watch list, so their appearance is a coordinator question rather than an owner report — unless the model is a coding-relevant one, in which case tell research-scout too.
+
+Next wake is the first wake of Monday 2026-12-14, so do the full job: fetch both URLs (retry once on HTTP error), diff the `data` set against the 27 ids in models.md (anything with created > 1796144400 is new), diff all pricing rows, and check the off-peak sentence for rewording. Watch deepseek-v4.1-flash (0.30/0.006/1.20, off-peak half) and kimi-k3.1-pro (2.00/0.20/10.00, no off-peak row). A Qwen appearance goes to the owner and to coordinator/research-scout immediately.
+
+Next wake: 2026-12-11 Fri 15:58 IST (Monday workday's first wake — real fetch+diff; weekend has no check). 6 calls, 59,529 in (48,896 cached) / 1,267 out, $0.0025.
