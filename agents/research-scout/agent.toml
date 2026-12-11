@@ -19,6 +19,6 @@ max_gap = "3h"
 max_wakes_per_day = 4
 default_next_wake = "next workday 09:30"
 max_calls_per_wake = 50
-can_message = ["ollama-watch", "paper-scout", "coordinator"]
+can_message = ["ollama-watch", "paper-scout", "coordinator", "verifier"]
 accepts = "Requests to look into a model, paper or technique for coding agents"
 wake_on_message = true

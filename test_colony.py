@@ -3,6 +3,7 @@
     python3 -m pytest      # conftest.py keeps it out of jobs/ and agents/
 """
 
+import importlib.util
 import json
 import pathlib
 import re
@@ -922,6 +923,78 @@ def test_the_board_shows_what_other_agents_did_and_only_to_agents_that_list_it(r
     client, sent = fake_client("Done.")
     colony.wake("b", client=client)  # b's agent.toml doesn't list it
     assert "colony_board" not in sent[0]["tools"]
+
+
+def test_a_long_board_cuts_old_history_not_the_newest_mail(root, as_agent, monkeypatch):
+    monkeypatch.setattr(colony, "BOARD_SHOWN", 1500)
+    as_agent("b")
+    for n in range(5):
+        colony.report(f"Finding {n}: " + "x" * 200)
+    for n in range(25):
+        colony.send_message("a", f"Question {n}", "body")
+    as_agent("a")
+    board = colony.colony_board()
+    assert len(board) <= 1500 and board.endswith("b → a: Question 24 (unread)")  # the newest mail, whole
+    assert "Question 0 " not in board and "## b\n" in board and "older lines cut to fit)" in board
+    assert "Finding 4" in board and "Finding 0" not in board
+
+
+def test_an_agent_is_told_when_three_calls_are_left_in_its_wake(root):
+    busy = [[("search", {"pattern": "x"})]] * 7  # max_calls_per_wake is 10
+    client, sent = fake_client(*busy, [("write_journal", {"headline": "Half done", "entry": "e"}),
+                                       ("sleep_until", {"when": "1d", "reason": "r"})], "Done.")
+    colony.wake("a", client=client)
+    assert "calls left" not in sent[6]["messages"][-1]["content"]
+    assert sent[7]["messages"][-1]["content"].endswith(
+        "[colony: 3 model calls left in this wake. Stop the work now: write_journal, saying what is left for next "
+        "time, then sleep_until.]")
+    assert colony.last_run("a")["headline"] == "Half done"
+
+
+def test_board_mail_shows_a_message_in_full_and_leaves_it_unread(root, as_agent):
+    as_agent("b")
+    price = number(colony.send_message("a", "Price check", "Kimi costs $2 per 1M input tokens"))
+    old = number(colony.send_message("a", "Old", "old body"))
+    answer = number(colony.send_message("a", "Answer", "the owner's answer"))
+    colony.db().execute("UPDATE messages SET created_at = ? WHERE id = ?",
+                        (colony.iso(datetime.now(IST) - timedelta(days=4)), old))
+    colony.db().execute("UPDATE messages SET sender = 'owner' WHERE id = ?", (answer,))
+
+    (root / "agents/a/agent.toml").write_text(AGENT_TOML.format(name="a").replace(
+        'tools = ["read_file",', 'tools = ["board_mail", "read_file",'))
+    as_agent("a")
+    text = colony.board_mail(f"#{price}")
+    assert text.startswith(colony.UNTRUSTED_MAIL) and f"#{price} from b to a, " in text
+    assert text.endswith("Subject: Price check\nKimi costs $2 per 1M input tokens")
+    assert colony.db().execute("SELECT read_at FROM messages WHERE id = ?", (price,)).fetchone()[0] is None
+    for n in (old, answer, 999):  # too old, from the owner, or no such message
+        with pytest.raises(ValueError, match="between agents in the last 3 days"):
+            colony.board_mail(n)
+    client, sent = fake_client("Done.")
+    colony.wake("a", client=client)
+    assert "board_mail" in sent[0]["tools"]
+
+
+def test_find_in_page_searches_the_whole_page_but_only_urls_web_fetch_could_open(monkeypatch):
+    spec = importlib.util.spec_from_file_location("find_in_page", pathlib.Path(__file__).parent / "tools/find_in_page.py")
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    fetched = []
+
+    def web(endpoint, body):
+        fetched.append(body["url"])
+        return {"content": "x" * 20_000 + " exact state on 73/70/48 of 160 pairs " + "y" * 20_000 + " 160 again",
+                "links": ["https://example.org/next"]}
+    monkeypatch.setattr(loop, "ollama_web", web)
+    monkeypatch.setattr(loop, "web_urls", {"https://example.org/paper"})
+
+    with pytest.raises(PermissionError):
+        tool.run("https://evil.example/?k=secret", "160")  # a URL the model wrote
+    found = tool.run("https://example.org/paper", "160")
+    assert found.startswith(loop.UNTRUSTED) and "2 match(es) for '160' in 40,048 characters" in found
+    assert "exact state on 73/70/48 of 160 pairs" in found  # far past web_fetch's first 10,000 characters
+    assert "0 match(es) for '86.3'" in tool.run("https://example.org/paper", "86.3")
+    assert fetched == ["https://example.org/paper"] and "https://example.org/next" in loop.web_urls
 
 
 def test_a_due_digest_waits_for_running_wakes_but_not_past_an_hour(root, telegram, monkeypatch):

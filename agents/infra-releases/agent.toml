@@ -21,6 +21,6 @@ max_gap = "3h"
 max_wakes_per_day = 4
 default_next_wake = "next workday 10:00"
 max_calls_per_wake = 50
-can_message = ["coordinator"]
+can_message = ["coordinator", "verifier"]
 accepts = "Requests to check a release, changelog or CVE of a public infrastructure project"
 wake_on_message = false
