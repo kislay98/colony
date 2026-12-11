@@ -192,6 +192,7 @@ The gateway is plain code, with no model call. **Telegram messages are short, fo
 ## Safety (nobody approves anything at run time, except budget)
 - **Sandbox and reviewer decide** as in loopsmith. When the reviewer would ask a person, the command is **not run**; it becomes a question for the owner (Allow / Don't allow). Once allowed, that exact command runs, outside the sandbox, the next time the agent tries it.
 - **Reads and writes are fenced to the agent's own `workspace/`.** No access to other agents' folders, the rest of the home folder, `~/.ssh`, `~/.aws`, or any `.env`. In shell commands the sandbox hides the *contents* of home and colony (`file-read-data`), not that files exist, so tools that look in parent folders, like pytest, still start.
+- **Every sandboxed command, and each process it starts, gets 150 CPU-seconds** (`ulimit -t`, `CPU_LIMIT`). The loop's 2-minute timeout stops only the shell; without the limit, solvers a job's worker started kept running for hours at full CPU after the job ended.
 - **Agents can't edit their own config, budgets, tools, the decision log or the daemon.**
 - **Web rules stay:** the model never chooses a URL to fetch, and web text and agent mail are marked as written by others.
 - **Keep private data out of agents and prompts:** anything an agent reads goes to the model provider.

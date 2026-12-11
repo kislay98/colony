@@ -63,6 +63,10 @@ MAX_REPORTS = 5  # reports an agent may send the owner a day
 MAX_REPORT = 240  # chars of one report, in at most 2 lines: the owner reads it on a phone
 MAX_HEADLINE = 100  # chars of a wake's headline, which the digest and dashboard show
 QUIET = "Nothing new"  # the headline of a wake that had nothing to do; the digest leaves those out
+# CPU seconds each process a sandboxed command starts may use. The loop's 2-minute timeout stops only the shell,
+# so without this a solver the command started kept running for hours at full CPU (Dec 11 2026: four of them,
+# 2.5 hours, and a laptop that couldn't charge).
+CPU_LIMIT = 150
 SETTINGS = {  # colony.toml overrides these
     "monthly_agents_cap_usd": 40.0,
     "digest_time": "09:30", "digest_on_weekends": False,  # the one daily message
@@ -777,6 +781,7 @@ def fence(workspace: str) -> None:
         # Later rules win: hide what's in home and colony itself, then let the workspace and Python back in.
         # file-read-data, not file-read*: names stay visible, or tools that look in parent folders (pytest,
         # git) fail before they start.
+        argv[-1] = f"ulimit -t {CPU_LIMIT}; {argv[-1]}"  # inherited by everything the command starts
         argv[2] += (f'(deny file-read-data (subpath "{loop.HOME}") (subpath "{ROOT}"))'
                     f'(allow file-read-data (subpath "{workspace}") (subpath "{pyenv}"))')  # same operation as the deny, or it doesn't override it
         return argv

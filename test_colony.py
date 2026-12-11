@@ -7,6 +7,7 @@ import json
 import pathlib
 import re
 import subprocess
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -1081,3 +1082,18 @@ def test_a_job_stops_once_rounds_stop_improving_and_says_so_first(root):
     assert "The best score hasn't improved for 1 round: small refinements have run out. Look for a bigger change." \
         in sent[4]["messages"][1]["content"]  # round 3, after round 2 found nothing better
     assert "(stopped: stalled)" in colony.db().execute("SELECT text FROM reports").fetchone()[0]
+
+
+def test_a_process_a_command_leaves_behind_is_stopped_by_its_cpu_limit(root, monkeypatch):
+    monkeypatch.setattr(colony, "CPU_LIMIT", 1)
+    marker = f"colony-cpu-test-{datetime.now().timestamp()}"
+    # The command starts a busy process in the background and returns at once, as a timed-out shell would.
+    client, _ = fake_client([("run_bash", {"command": f"python3 -c 'while 1: pass' {marker} & echo started"})], "Done.")
+    assert "started" in results(colony.wake("a", client=client))[0]
+    for _ in range(50):  # it should be gone within a couple of seconds of CPU
+        if subprocess.run(["pgrep", "-f", marker], capture_output=True).returncode:
+            break
+        time.sleep(0.1)
+    else:
+        subprocess.run(["pkill", "-f", marker])
+        raise AssertionError("the busy process outlived its CPU limit")
