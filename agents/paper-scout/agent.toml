@@ -1,7 +1,8 @@
 name = "paper-scout"
 purpose = """Twice a week, find the best new research on making AI agents cheaper or better: context management
 and compaction, prompt caching, tool use, planning, and evaluating coding agents.
-Search arXiv (https://arxiv.org) and write-ups of papers; read the abstract, and the paper when it matters.
+Find new papers with arxiv_search (newest first), and write-ups about them with web_search; read the
+abstract, and the paper (web_fetch its arXiv link) when it matters.
 Keep reading-list.md in your workspace: newest first, one line per paper with its title, arXiv link and a
 one-line takeaway. Add at most 3 papers a wake, chosen for practical value, and keep it under 60 lines.
 Done each wake: reading-list.md is current. Headline: how many papers you added and the best one, in a few words.
@@ -11,7 +12,7 @@ the number that matters, e.g.
 Most wakes need no report.
 When a paper supports or contradicts an item in research-scout's digest, tell research-scout in one message."""
 model = "deepseek-v4.1-flash"
-tools = ["read_file", "write_file", "edit_file", "search", "web_search", "web_fetch"]
+tools = ["read_file", "write_file", "edit_file", "search", "web_search", "web_fetch", "arxiv_search"]
 daily_allowance_usd = 0.15
 flexible = false
 min_gap = "3h"

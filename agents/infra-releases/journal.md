@@ -70,3 +70,12 @@ Kubernetes: still v1.37.4/1.36.8/1.35.12 (12-09) and v1.38.0-rc.1 newest pre-rel
 releases.md last-checked line updated only. Next wake: check Kubernetes 1.38.0 GA release notes for breaking removals, plus any weekend patches (K8s, ClickHouse, Grafana advisories, Prometheus 3.17 GA, Loki 4.0 GA, Kafka 4.4.1).
 
 Next wake: 2026-12-11 Fri 15:51 IST (Catches the weekend's patch releases; then Kubernetes 1.38 GA on Dec 16). 7 calls, 77,058 in (64,256 cached) / 1,677 out, $0.0031.
+
+## 2026-12-11 Fri 15:51 IST: Prometheus 3.17.0 GA with security fixes (reported); nothing else new
+7th wake, 3h after the last. One new release, reported: Prometheus 3.17.0 (GitHub-published 2026-12-11 09:08Z, dated 12-10) is GA and carries the SECURITY items that were only in rc — Go 1.26.10 (CVE-2026-111943), x/net v0.62.0 (CVE-2026-78661 High 7.5 DoS in x/net/html, CVE-2026-97045), plus a /graph open-redirect fix. Reported as one normal line: 3.13 LTS (3.13.6/3.13.7) is already patched, so only 3.16.x users need the minor upgrade. Also noted in releases.md the 3.17 CHANGEs worth watching: K8s SD `__meta_kubernetes_service_loadbalancer_ip` reverted to spec.loadBalancerIP only (undoes the 3.15 change), reserved __type__/__unit__ labels stripped from Alert.Labels, info() rejects empty selector.
+
+Unchanged since baseline: Kubernetes still 1.37.4/1.36.8/1.35.12 with v1.38.0-rc.1 the newest (1.38.0 GA still due 2026-12-16; v1.39.0-alpha.0 is irrelevant); Grafana advisories nothing after 2026-12-08 batch (new to me only CVE-2026-89048 Medium 5.0 Jaeger path traversal, not reportable); Loki 3.7.11 / 4.0.0-rc.6; ClickHouse 26.11.16.15-stable (12-10) still newest per version_date.tsv; Kafka 4.4.0 (no 4.4.1); PostgreSQL no December minor (next Feb 2027).
+
+Next wake: check Kubernetes 1.38.0 GA and its breaking removals (due 12-16), plus K8s patch releases and the weekend's ClickHouse/Grafana updates, Loki 4.0 GA, Kafka 4.4.1 after its 12-16 code freeze.
+
+Next wake: 2026-12-11 Fri 18:51 IST (Weekend patches, then K8s 1.38 GA on 12-16). 7 calls, 99,151 in (78,592 cached) / 3,836 out, $0.0056.

@@ -18,6 +18,8 @@ up today's allowance (or all agents this month's cap) stops: its conversation is
 asked for $0.50 more; an approval resumes it.
 """
 
+import glob
+import importlib.util
 import json
 import os
 import re
@@ -443,7 +445,7 @@ def load(name: str) -> dict:
         raise ValueError(f"{cfg['model']} has no price in prices.toml, so its spend can't be tracked")
     if not 0 <= cfg["daily_allowance_usd"] <= MAX_ALLOWANCE:
         raise ValueError(f"daily_allowance_usd must be between 0 and {MAX_ALLOWANCE:.2f}; approvals add the rest")
-    unknown = set(cfg["tools"]) - {t["function"]["name"] for t in _TOOLS} - set(OPTIONAL_TOOLS)
+    unknown = set(cfg["tools"]) - {t["function"]["name"] for t in _TOOLS} - set(OPTIONAL_TOOLS) - set(own_tools())
     if unknown:
         raise ValueError(f"unknown tools in agent.toml: {', '.join(sorted(unknown))}")
     return cfg
@@ -765,6 +767,31 @@ OPTIONAL_TOOLS = {"colony_board": (loop.tool(
     "headlines and reports, next wakes, and mail between them. Read-only."), colony_board)}
 
 
+def own_tools() -> dict:
+    """The owner's own tools: tools/<name>.py, each with DESCRIPTION, PARAMS (argument name -> what it is; all are
+    required strings) and run(**args) -> str, and optionally LINKS = True. They run inside colony, outside the
+    sandbox, with colony's access (a tool can read a key with env_value), so only the owner writes them, and an
+    agent or job gets one only if its config lists it. LINKS = True makes the URLs in a tool's output fetchable,
+    like web_search results: set it only for a tool whose URLs come from a source the owner chose."""
+    found = {}
+    for path in sorted(glob.glob(os.path.join(ROOT, "tools", "*.py"))):
+        name = os.path.basename(path)[:-3]
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", name) or name in {t["function"]["name"] for t in _TOOLS + COLONY_TOOLS}:
+            raise ValueError(f"tools/{name}.py: tool names are lowercase words, and can't reuse a built-in tool's name")
+        spec = importlib.util.spec_from_file_location(f"colony_tools_{name}", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        def call(_module=module, **args):
+            output = str(_module.run(**args))
+            if getattr(_module, "LINKS", False):
+                loop.web_urls.update(u.rstrip(".,;:!?") for u in re.findall(r"https?://[^\s<>\"'()\[\]]+", output))
+            return output
+
+        found[name] = (loop.tool(name, module.DESCRIPTION, **getattr(module, "PARAMS", {})), call)
+    return found
+
+
 # ---------------------------------------------------------------- one shift
 
 
@@ -913,7 +940,7 @@ def wake(name: str, client=None) -> list:
         # Point the copied loop at this agent.
         loop.client, loop.MODEL, loop.MAX_STEPS = metered(client, name, cfg, run_id), cfg["model"], cfg["max_calls_per_wake"]
         allowed = set(cfg["tools"]) | ({"bash"} if "run_bash" in cfg["tools"] else set())
-        extra = {k: v for k, v in OPTIONAL_TOOLS.items() if k in allowed}
+        extra = {k: v for k, v in (OPTIONAL_TOOLS | own_tools()).items() if k in allowed}
         loop.TOOLS = [t for t in _TOOLS if t["function"]["name"] in allowed] + COLONY_TOOLS + [d for d, _ in extra.values()]
         loop.IMPLEMENTATIONS = {k: v for k, v in _IMPLEMENTATIONS.items() if k in allowed} | {
             "write_journal": write_journal, "sleep_until": sleep_until, "list_agents": list_agents,

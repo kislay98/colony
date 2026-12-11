@@ -1097,3 +1097,55 @@ def test_a_process_a_command_leaves_behind_is_stopped_by_its_cpu_limit(root, mon
     else:
         subprocess.run(["pkill", "-f", marker])
         raise AssertionError("the busy process outlived its CPU limit")
+
+
+# ---------------------------------------------------------------- the owner's own tools
+
+
+def add_tool(root, name, body, **module):
+    (root / "tools").mkdir(exist_ok=True)
+    header = "".join(f"{k} = {v!r}\n" for k, v in ({"DESCRIPTION": f"The {name} tool.", "PARAMS": {"text": "Some text"}}
+                                                   | module).items())
+    (root / "tools" / f"{name}.py").write_text(header + body)
+
+
+def test_own_tools_are_offered_only_to_agents_that_list_them(root):
+    add_tool(root, "shout", "def run(text):\n    return text.upper()\n")
+    add_tool(root, "broken", "def run(text):\n    raise RuntimeError('no luck')\n")
+    (root / "agents/a/agent.toml").write_text(AGENT_TOML.format(name="a").replace(
+        'tools = ["read_file",', 'tools = ["shout", "broken", "read_file",'))
+    client, sent = fake_client([("shout", {"text": "hi"}), ("broken", {"text": "x"})], "Done.")
+    assert results(colony.wake("a", client=client)) == ["HI", "ERROR RuntimeError: no luck"]
+    assert {"shout", "broken"} <= set(sent[0]["tools"])
+    client, sent = fake_client("Done.")
+    colony.wake("b", client=client)  # b's agent.toml doesn't list them
+    assert "shout" not in sent[0]["tools"]
+
+
+def test_a_tools_urls_become_fetchable_only_if_it_says_so(root):
+    add_tool(root, "papers", "def run(text):\n    return 'see https://example.org/p1'\n", LINKS=True)
+    add_tool(root, "notes", "def run(text):\n    return 'see https://example.org/n1'\n")
+    (root / "agents/a/agent.toml").write_text(AGENT_TOML.format(name="a").replace(
+        'tools = ["read_file",', 'tools = ["papers", "notes", "read_file",'))
+    client, _ = fake_client([("papers", {"text": "x"}), ("notes", {"text": "x"})], "Done.")
+    colony.wake("a", client=client)
+    assert "https://example.org/p1" in loop.web_urls and "https://example.org/n1" not in loop.web_urls
+
+
+def test_own_tools_cant_take_a_built_in_name_and_unknown_tools_are_refused(root):
+    (root / "agents/a/agent.toml").write_text(AGENT_TOML.format(name="a").replace(
+        'tools = ["read_file",', 'tools = ["no_such_tool", "read_file",'))
+    with pytest.raises(ValueError, match="unknown tools in agent.toml: no_such_tool"):
+        colony.load("a")
+    add_tool(root, "read_file", "def run(text):\n    return ''\n")
+    with pytest.raises(ValueError, match="can't reuse a built-in tool's name"):
+        colony.own_tools()
+
+
+def test_a_job_can_use_an_own_tool(root):
+    add_tool(root, "shout", "def run(text):\n    return text.upper()\n")
+    add_job(root, tools=["write_file", "shout"])
+    client, sent = fake_client([("shout", {"text": "forty-two"}), ("write_file", {"path": "answer.txt", "content": "42"})],
+                               "Done.")
+    assert jobs.run("demo", client=client)["done"]
+    assert "shout" in sent[0]["tools"] and sent[1]["messages"][-2]["content"] == "FORTY-TWO"

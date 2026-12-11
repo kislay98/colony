@@ -134,3 +134,20 @@ Replied: coordinator #21 (measured vs porting split; no recommendation column, o
 Next wake needs: standard Monday sweep (weekend releases), then Nemotron 3.5 Decision 8B weights due 15 Dec — check HF repo files, not a linked repo. Unchanged pending: Flint 1.1 outside run; full-suite Qwen4 run with network state stated; LoRA +14.6 pt speed-vs-capability confusion; ZAYA1.5 independent reproduction (1.3B active at 61.1% would be a cheap-subagent story); 12-01/03 items are 10–11 days old and will need judging for the drop rule in ~a week. If anyone cites cache placement again, I hold the file with the split in the digest.
 
 Next wake: 2026-12-11 Fri 16:03 IST (Monday sweep for weekend releases, ahead of Nemotron 3.5 Decision 8B weights due 15 Dec). 15 calls, 351,947 in (327,808 cached) / 8,300 out, $0.0096.
+
+## 2026-12-11 Fri 16:03 IST: Added CATCH (9 Dec): raw retrievability beats compaction only if the query reaches it
+Follow-up wake 3h after the Friday sweep; one message from coordinator (#23) asking whether arXiv 2612.15367 (CATCH) is independent support for my recoverable-compaction default. Read it at source and answered (#24). Digest 59 → 60 lines.
+
+What CATCH actually is: Beihang/SJTU/RUC, AAAI 2027, submitted 9 Dec, MIT code (github.com/Deeeeex/CATCH-Bench) + HF dataset. Late-bound-probe benchmark, 14 routes, shared ≤16K executor-visible cap, 160 length-matched counterfactual pairs per split, 32K–128K trajectories, one live backbone (Terra), side-effect-free typed actions.
+
+Numbers added under 2026-12-09: pre-probe active-context routes 0–26.3% PCS vs post-probe raw-history retrieval 81.3–98.8%, hybrid index 21.3–52.5%; on Fresh (probe-term recall 1.0 → 0.00625) lexical 13.8%, BGE-M3 21.3%, backbone-generated single query 86.3%, generated multi-hop 26.9%; structured state / event-index / Mem0 recovered exact state 73/70/48 of 160 pairs but state+action on 22/22/5.
+
+Two new qualifications folded into the "Recoverable beats irrecoverable compaction" Techniques bullet: (a) readout is a separate failure stage — a searched store needs a model-written query, since embedding/lexical match collapses when the late request shares no words (deterministic load(id) is unaffected); (b) the store must carry the decision rule, not just observations, or ~2/3 of recovered state never becomes the right action.
+
+Honesty points recorded in the digest: no coding tasks, no token/dollar/latency cost reported (comparison is accuracy at equal context), and the authors' own caveat that whole-envelope gaps (probe visibility + storage + upstream resources) don't isolate one design choice. Did not report to owner — synthetic benchmark, no cost or coding-agent number.
+
+Still pending: Nemotron 3.5 Decision 8B weights due 15 Dec (check HF repo files, llama.cpp #33620 last updated 9 Dec); Flint 1.1 outside run; full-suite Qwen4 run with network state stated; LoRA +14.6 pt confusion; ZAYA1.5 independent reproduction; outside Context Bookmarking replication. 12-01/12-03 items are ~11 days old — judge for the drop rule around 18–22 Dec.
+
+Next wake needs: Monday sweep (weekend releases), refresh llmbenchmark cost-per-task and Coding Agent Index if changed, then Nemotron weights on 15 Dec.
+
+Next wake: 2026-12-11 Fri 19:03 IST (Monday sweep for weekend releases, a day before Nemotron 3.5 Decision weights land on 15 Dec). 13 calls, 284,449 in (255,360 cached) / 6,027 out, $0.0087.

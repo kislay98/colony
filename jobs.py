@@ -51,7 +51,7 @@ def load(name: str) -> dict:
         cfg = DEFAULTS | tomllib.load(f)
     if cfg["model"] not in colony.prices():
         raise ValueError(f"{cfg['model']} has no price in prices.toml, so its spend can't be tracked")
-    unknown = set(cfg["tools"]) - {t["function"]["name"] for t in colony._TOOLS}
+    unknown = set(cfg["tools"]) - {t["function"]["name"] for t in colony._TOOLS} - set(colony.own_tools())
     if unknown:
         raise ValueError(f"unknown tools in job.toml: {', '.join(sorted(unknown))}")
     return cfg
@@ -151,8 +151,10 @@ def worker(name: str, run: str, rnd: int, k: int, parent_id: int, base: float, c
             client = OpenAI(base_url=loop.BASE_URL, api_key=key)
         allowed = set(cfg["tools"]) | ({"bash"} if "run_bash" in cfg["tools"] else set())
         loop.client, loop.MODEL, loop.MAX_STEPS = colony.metered(client, agent, limits, run_id), cfg["model"], cfg["max_calls_per_round"]
-        loop.TOOLS = [t for t in colony._TOOLS if t["function"]["name"] in allowed]
-        loop.IMPLEMENTATIONS = {k: v for k, v in colony._IMPLEMENTATIONS.items() if k in allowed}
+        own = {k: v for k, v in colony.own_tools().items() if k in allowed}
+        loop.TOOLS = [t for t in colony._TOOLS if t["function"]["name"] in allowed] + [d for d, _ in own.values()]
+        loop.IMPLEMENTATIONS = {k: v for k, v in colony._IMPLEMENTATIONS.items() if k in allowed} | {
+            k: f for k, (_, f) in own.items()}
         colony.fence(workspace)
         loop.input = lambda prompt: "n"  # nobody asked for this job's commands: decline, don't ask the owner
         loop.web_urls.clear()

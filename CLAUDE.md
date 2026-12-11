@@ -74,6 +74,8 @@ Fields left out take the `DEFAULTS` in `colony.py`.
 | `colony_board()` | Only for agents whose `agent.toml` lists it (the coordinator). Read-only: every other agent's job, headlines, reports and next wake over the last 3 days, and the mail between agents. No files. |
 | `ask_human(question, options, blocks=False)` | For the owner. Options are 2–4 one-tap choices, `"Yes \| No"`. `blocks=true` (the job can't go on without it) lets it interrupt. It goes to the gateway; the answer arrives in the agent's mailbox, from `owner`. The agent then finishes and sleeps, without waiting. |
 
+**Your own tools.** `tools/<name>.py` adds a tool: `DESCRIPTION`, `PARAMS` (argument name → what it is; all required strings) and `run(**args) -> str`. An agent or job gets it only if its `tools` list names it. It runs inside colony, **outside the sandbox, with colony's access**, so only the owner writes tools: a tool can call an API with a key from `.env` (`colony.env_value`) and the agent sees only the result. Set `LINKS = True` only when the tool's URLs come from a source the owner chose (they become fetchable, like `web_search` results). Errors go back to the model as tool results. Names are lowercase words and can't reuse a built-in tool's name. First one: `tools/arxiv_search.py` (arXiv's own API, newest papers first), used by paper-scout.
+
 **A wake must end with `write_journal` and `sleep_until`.** If either is missing:
 - the daemon logs it, writes a plain journal note itself (no model call) and uses `default_next_wake`;
 - the agent's failure count goes up by one;
@@ -101,7 +103,8 @@ Agents are staff that run for ever; a **job** is a goal that ends. `./colony job
 - Workers of a job share the name `job-<name>`, one Ollama key (`OLLAMA_KEY_JOBS`) and the job's budget; the run ends with a one-line report for the digest. A job never asks the owner: a command the reviewer won't allow is declined.
 - **A checker must not trust the worker's files.** fix-cart's copies only `cart.py`, with the original tests, into a fresh folder; short-route reads the cities from its own copy. On failure, print the real error, or workers can only guess.
 - Demos: `fix-cart` (pass/fail; done in 1 round for $0.0015) and `short-route` (shortest route through 40 cities, scored by length; both parallel workers reached 5094.5, the best known, in round 1 for $0.018: too easy to need later rounds; without code they reached it too, by reasoning, for $0.15) and `route-1000` (1000 cities: rounds really built on the best, 514,741 → 32,368 → 23,039, about 2% above the optimum, for $0.18; then two rounds found nothing better, which is why `patience` exists).
-- Next: your own tools; a verifier agent for jobs with no automatic check.
+- Jobs can use the owner's own tools too (see Agent tools).
+- Next: a verifier agent for jobs with no automatic check.
 
 ## Talking to the owner: one Telegram bot, kept quiet
 All `report` and `ask_human` calls go through a **gateway** in the daemon. Agents never message Telegram directly.
