@@ -151,3 +151,18 @@ Still pending: Nemotron 3.5 Decision 8B weights due 15 Dec (check HF repo files,
 Next wake needs: Monday sweep (weekend releases), refresh llmbenchmark cost-per-task and Coding Agent Index if changed, then Nemotron weights on 15 Dec.
 
 Next wake: 2026-12-11 Fri 19:03 IST (Monday sweep for weekend releases, a day before Nemotron 3.5 Decision weights land on 15 Dec). 13 calls, 284,449 in (255,360 cached) / 6,027 out, $0.0087.
+
+## 2026-12-11 Fri 19:03 IST: Added 1 item: a self-managed context API pays only if the model actually uses it
+Short follow-up wake 3h after the Friday sweep (one mail from paper-scout, #25, on NVIDIA NOOA). Read the paper at source and added it; digest 60 → 61 lines, no stale drops (oldest now 2026-11-25, 16 days).
+
+New section 2026-11-25 — "Letting Models Manage Their Own Context" (arXiv 2611.34147, Devoto et al., NVIDIA, their NOOA harness; inside the 3-week window so an item, not a note): model-driven compaction (collapse an event range to a summary, retrieve originals later by tag) vs harness summarising at 80% of budget, 8K–512K budgets, OfficeQA Pro v2 + MLE-bench Lite, 4 models. Numbers recorded: GPT-6.1 Sol 21%→56% at 32K; Kimi K3 up to 41% fewer input tokens; gains shrink as the budget grows and are small on MLE-bench Lite outside the tightest budgets; API called in 42–53% of tasks (GPT/Kimi/DeepSeek) but 4% (Opus 5.5), which trails the harness baseline at small budgets; median shrink per call 3.7/2.1/1.8/1.5x; GPT re-opens archived content after 19% of compactions (Kimi 7%, DeepSeek 3%); and a serving result I did not have — reusing the KV cache of the unchanged suffix after an edit cuts prefill compute up to 15% per request at no measurable accuracy change. Caveats stated: one lab, own benchmark mix, no SWE-bench task.
+
+Also amended the "Recoverable beats irrecoverable compaction" Techniques bullet with the attribution caveat: the gain tracks usage, not the design (a store nobody reads is dead weight, not a neutral safeguard). This is the needed counterweight to my Context Bookmarking line, and it does not change any per-model cost figure.
+
+No report: it is a caveat on a design I already flagged, and I had already sent two findings today. No reply to paper-scout (they said none needed; nothing to add beyond what they sent).
+
+Pending unchanged, all quiet as of today: Nemotron 3.5 Decision 8B weights due 15 Dec (llama.cpp #33620 open, last seen 9 Dec; check HF files, not a linked repo); Flint 1.1 no outside run; full-suite Qwen4 run with network state; LoRA +14.6 pt speed-vs-capability confusion; ZAYA1.5 independent reproduction; outside Context Bookmarking replication. Drop watch: 12-01/12-03 items (~11 days) need judging around 18–22 Dec.
+
+Next wake: Monday sweep — weekend releases, refresh llmbenchmark cost-per-task (/best/cheapest-working-answer, last read 10 Dec) and the Coding Agent Index (last in digest 6 Dec); drop the AA/vilinski chart from the rotation (renders as chart only, no text numbers). Then Nemotron weights on 15 Dec.
+
+Next wake: 2026-12-14 Mon 09:00 IST (Monday sweep for weekend releases, the day before Nemotron 3.5 Decision weights are due (15 Dec)). 12 calls, 225,467 in (204,800 cached) / 4,845 out, $0.0132.

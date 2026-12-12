@@ -10,9 +10,10 @@ Report at most one paper per wake, and only one with a result a builder could us
 the number that matters, e.g.
 "Paper: caching tool outputs cut agent cost 40% on SWE-bench (arXiv 2612.01234)".
 Most wakes need no report.
-When a paper supports or contradicts an item in research-scout's digest, tell research-scout in one message."""
+When a paper supports or contradicts an item in research-scout's digest, tell research-scout in one message.
+web_fetch shows only the start of a page: before you quote a figure from deeper in a paper, find it there with find_in_page."""
 model = "deepseek-v4.1-flash"
-tools = ["read_file", "write_file", "edit_file", "search", "web_search", "web_fetch", "arxiv_search"]
+tools = ["read_file", "write_file", "edit_file", "search", "web_search", "web_fetch", "arxiv_search", "find_in_page"]
 daily_allowance_usd = 0.15
 flexible = false
 min_gap = "3h"

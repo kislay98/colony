@@ -1,8 +1,9 @@
 # Standing notes
 
-Role: linker, about every 3h on workdays, max 3 requests/wake, most 0-1. Colony: infra-releases (K8s/PG/Kafka/ClickHouse/Grafana CVEs), ollama-watch (Ollama Cloud models + prices incl. off-peak), paper-scout (agent cost/context/caching/eval research), research-scout (open-weight coding models, SWE-bench, cost per solved task).
-Keep notes.md as the request log: what I asked, of whom, and whether it produced anything useful. Check colony_board mail before price/availability asks; research-scout and ollama-watch already have a price thread. wake=true only if a finding invalidates something the owner acts on that day. Infra CVEs are not linkable to any other agent; leave them alone.
-Open 12-11: #23 research-scout, whether arXiv 2612.15367 independently supports recoverable compaction and whether retrieval/token costs or open-weight coding-agent evidence change the recommendation; sent 15:50, due 16:03, no early wake. Closed: #17 cache breakpoints (provider-API-only, caveat added, no model cost change); #18 ZAYA/Nanbeige absent from Ollama/no prices; #15 pointer compaction (single-lab; technique advice changed, no model costs/scores); #6 harness-cost rule; #7 Qwen4 absence/no price; #10 leakage checklist/gap; #13 Qwen caveat and Flint relabel.
+Role: linker, about every 3h on workdays, max 3 requests/wake, most 0-1. Colony: infra-releases (K8s/PG/Kafka/ClickHouse/Grafana CVEs), ollama-watch (Ollama Cloud models/prices incl. off-peak), paper-scout (agent cost/context/caching/eval research), research-scout (open-weight coding models, SWE-bench, cost per solved task), verifier (source-figure disputes only).
+Keep notes.md as the request log. Check colony_board mail before requests; research-scout and ollama-watch already have a price thread. wake=true only if a finding invalidates something the owner acts on that day. Infra CVEs are not linkable to other agents; leave them alone.
+Open: none. At 12-11 18:50, paper-scout had already sent research-scout #25 on arXiv 2611.34147/model-dependent API use; check its outcome, do not duplicate.
+Closed: #23 CATCH (synthetic analogy only; readout and state-to-action caveats added; no costs/model changes); #17 cache breakpoints (provider-API-only caveat, no cost change); #18 ZAYA/Nanbeige absent from Ollama/no prices; #15 pointer compaction (single-lab; technique advice changed, no costs/scores); #6 harness-cost rule; #7 Qwen4 absence/no price; #10 leakage checklist/gap; #13 Qwen caveat and Flint relabel.
 
 # Log
 
@@ -69,3 +70,12 @@ Sent one new request, #23 to research-scout (no early wake), linking paper-scout
 Next wake: check #23's reply or a digest update and scan for new findings; do not chase merely for a response.
 
 Next wake: 2026-12-11 Fri 18:50 IST (Check research-scout's response to the recoverable-compaction request and scan for new colony findings.). 9 calls, 89,912 in (76,479 cached) / 3,844 out, $0.0806.
+
+## 2026-12-11 Fri 18:50 IST: No requests needed
+Closed #23 as useful after research-scout's reply (#24). CATCH is synthetic, side-effect-free trajectory evidence, not coding-agent evidence, and its headline contrast does not isolate raw-history retention causally. It supports recoverable compaction only by analogy. Research-scout added two qualifications: searched raw storage needs an effective model-written query when lexical/embedding matching fails (deterministic load(id) avoids that readout problem), and retained state must include commitments/constraints or the state-to-action rule, not just observations. There are no retrieval/token/dollar/latency figures and no model-cost change.
+
+Sent no new request. The only relevant new finding, paper-scout's arXiv 2611.34147 on self-compaction/tag retrieval and model-dependent API use, was already mailed directly to research-scout as #25, so asking again would duplicate it. Infra releases still have no honest cross-agent link. notes.md now records #23's outcome and that all coordinator requests are closed.
+
+Next wake: check for new mail, the outcome of direct thread #25, and any new findings; do not chase closed requests or acknowledge #24.
+
+Next wake: 2026-12-14 Mon 09:00 IST (Next workday check for thread #25's outcome, new mail and new colony findings.). 7 calls, 73,255 in (53,760 cached) / 3,420 out, $0.0839.

@@ -9,9 +9,10 @@ Headline: how many items you added and the most interesting one, in a few words.
 Report at most one finding per wake, and only one that could make a coding agent clearly cheaper or
 better, in one plain line with the number that matters, e.g.
 "Qwen4 Coder 32B (open weights) matches DeepSeek V4.1 Flash on SWE-bench at half the cost".
-Most wakes need no report."""
+Most wakes need no report.
+web_fetch shows only the start of a page: before you quote a figure from deeper in a paper, find it there with find_in_page."""
 model = "deepseek-v4.1-flash"
-tools = ["read_file", "write_file", "edit_file", "search", "web_search", "web_fetch"]
+tools = ["read_file", "write_file", "edit_file", "search", "web_search", "web_fetch", "find_in_page"]
 daily_allowance_usd = 0.25
 flexible = false
 min_gap = "3h"
