@@ -228,7 +228,8 @@ def db() -> sqlite3.Connection:
         if "headline" not in [c["name"] for c in con.execute("PRAGMA table_info(runs)")]:
             con.execute("ALTER TABLE runs ADD COLUMN headline TEXT")  # added in build step 5
         have = {c["name"] for c in con.execute("PRAGMA table_info(reports)")}
-        for column in ("rating INTEGER", "rated_at TEXT", "rated_via TEXT"):  # the owner's rating: 1 useful, -1 not
+        for column in ("rating INTEGER", "rated_at TEXT", "rated_via TEXT",  # the owner's rating: 1 useful, -1 not
+                       "verdict TEXT", "verdict_note TEXT", "verdict_at TEXT"):  # the verifier's check of its figures
             if column.split()[0] not in have:
                 con.execute(f"ALTER TABLE reports ADD COLUMN {column}")
         con.execute("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
@@ -753,6 +754,8 @@ COLONY_TOOLS[0]["function"]["parameters"]["required"].remove("notes")
 COLONY_TOOLS[3]["function"]["parameters"]["required"].remove("attach")
 
 BOARD_DAYS = 3  # how far back colony_board looks
+VERDICTS = ("ok", "wrong", "misplaced", "not found")  # report_verdict's results
+MAX_VERDICT_NOTE = 120
 BOARD_SHOWN = 9500  # chars of board, under the loop's 10k cap on tool output
 
 
@@ -785,7 +788,8 @@ def colony_board() -> str:
         items = [f"- wake {r['started_at'][5:16].replace('T', ' ')}, {r['status']}: {r['headline'] or r['error'] or ''}"
                  for r in db().execute("SELECT * FROM runs WHERE agent = ? AND started_at >= ? AND status != 'running' "
                                        "AND IFNULL(headline, '') != ? ORDER BY id", (name, since, QUIET))]
-        items += [f"- report {r['created_at'][5:16].replace('T', ' ')}: {r['text']}"
+        items += [f"- report #r{r['id']} {r['created_at'][5:16].replace('T', ' ')}: {r['text']}"
+                  + (f" [verifier: {r['verdict']}]" if r["verdict"] else "")
                   for r in db().execute("SELECT * FROM reports WHERE agent = ? AND created_at >= ? ORDER BY id",
                                         (name, since))]
         sections.append((head, items))
@@ -810,13 +814,33 @@ def board_mail(number: str) -> str:
             f"{fmt(datetime.fromisoformat(m['created_at']))} (thread #{m['thread_id']}):\nSubject: {m['subject']}\n{m['body']}")
 
 
+def report_verdict(number: str, verdict: str, note: str) -> str:
+    """The verifier's result for one report's figures, shown beside the report in the digest and on the dashboard."""
+    verdict, note = str(verdict).strip().lower(), " ".join(str(note).split())
+    if verdict not in VERDICTS:
+        raise ValueError(f"verdict is one of: {', '.join(VERDICTS)}")
+    if not note or len(note) > MAX_VERDICT_NOTE:
+        raise ValueError(f"note: one line of at most {MAX_VERDICT_NOTE} characters; your owner reads it beside the report")
+    rid = int(str(number).strip().lstrip("#r"))
+    if not db().execute("UPDATE reports SET verdict = ?, verdict_note = ?, verdict_at = ? WHERE id = ?",
+                        (verdict, note, iso(datetime.now(IST)), rid)).rowcount:
+        raise ValueError(f"no report #r{rid}")
+    return f"Recorded: #r{rid} {verdict}. Your owner sees it beside the report in the digest and on the dashboard."
+
+
 # Tools an agent gets only when its agent.toml lists them.
 OPTIONAL_TOOLS = {"colony_board": (loop.tool(
     "colony_board", f"See what the other agents have been doing over the last {BOARD_DAYS} days: their jobs, recent "
     "headlines and reports, next wakes, and mail between them. Read-only."), colony_board),
     "board_mail": (loop.tool(
         "board_mail", "Read one message from colony_board's mail list in full, by its number. Read-only: it stays "
-                      "unread for its recipient.", number="The message's number, e.g. 16"), board_mail)}
+                      "unread for its recipient.", number="The message's number, e.g. 16"), board_mail),
+    "report_verdict": (loop.tool(
+        "report_verdict", "Record what you found when you checked a report's figures against their sources. Your "
+                          "owner sees it beside the report. Checking a report again replaces the old verdict.",
+        number="The report's number from colony_board, e.g. r24", verdict=", ".join(VERDICTS),
+        note=f"One line, at most {MAX_VERDICT_NOTE} characters: for ok, what you checked; otherwise the claim and what the source "
+             "says"), report_verdict)}
 
 
 def own_tools() -> dict:
@@ -934,6 +958,8 @@ def told_owner(now: datetime) -> str:
     rows = db().execute("SELECT * FROM reports WHERE created_at >= ? AND agent NOT LIKE 'job-%' ORDER BY id DESC "
                         "LIMIT 25", (iso(now - timedelta(days=TOLD_DAYS)),)).fetchall()
     return "\n".join(f"- {r['agent']}, {r['created_at'][:10]}{RATED.get(r['rating'], '')}: {r['text']}"
+                     + (f" (verifier: {r['verdict']}" + (f": {r['verdict_note']})" if r["verdict"] != "ok" else ")")
+                        if r["verdict"] else "")
                      for r in reversed(rows)) or "(nothing yet)"
 
 

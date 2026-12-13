@@ -11,6 +11,8 @@ What reaches the owner:
 Answers work here and with `colony approve|deny|answer`. The first answer wins, and every Telegram message that
 shows the item is edited to say how, where and when it was decided, and loses its buttons. Each report has
 👍/👎 buttons too: the owner's rating (the latest tap counts) shows on the report and in every agent's next wake.
+When the verifier has checked a report's figures, the report says so: "✓ checked", or a ⚠️ line with what is wrong.
+A verdict that arrives after the digest went out edits it, like an answer does.
 
 Setup: a bot from @BotFather, then TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env (`colony doctor` finds the ID).
 """
@@ -85,8 +87,11 @@ def show(kind: str, row, now: datetime, n: int = 0) -> tuple:
     """(text, rows of buttons) for one item as it stands now: answered items say how, and lose their buttons.
     A report is item n of its message, rated with buttons that keep showing so a tap can be changed."""
     if kind == "r":
+        ok, flag = row["verdict"] == "ok", row["verdict"] not in (None, "ok")  # the verifier's check, if done yet
         text = (f"{n}. {'⚠️ ' if row['urgent'] else ''}<b>{e(row['agent'])}</b>: "
-                f"{e(row['text']).replace(chr(10), chr(10) + '   ')}{RATING.get(row['rating'], '')}")
+                f"{e(row['text']).replace(chr(10), chr(10) + '   ')}{' ✓ checked' if ok else ''}"
+                f"{RATING.get(row['rating'], '')}"
+                + (f"\n   ⚠️ <i>{e(row['verdict'].capitalize())}:</i> {e(row['verdict_note'])}" if flag else ""))
         return text, [[{"text": f"👍 {n}", "callback_data": f"r:{row['id']}:1"},
                        {"text": f"👎 {n}", "callback_data": f"r:{row['id']}:-1"}]]
     if kind == "q":

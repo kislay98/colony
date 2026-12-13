@@ -712,6 +712,33 @@ def test_the_owner_rates_reports_on_telegram_and_every_agent_sees_it(root, teleg
     assert gateway.press("r:999:1") == "no report #r999" and gateway.press(f"r:{first}:5").startswith("a rating is")
 
 
+def test_the_verifiers_verdicts_show_beside_reports_and_edit_a_sent_digest(root, telegram, as_agent):
+    now = datetime.now(IST)
+    good, bad = add_report("b", "Grep ranking: 59.0% to 60.4%", created=now), add_report("b", "Search cost cut 60%", created=now)
+    gateway.send("digest", "<b>colony</b>" + gateway.ITEMS, [("r", good), ("r", bad)], now)
+
+    (root / "agents/a/agent.toml").write_text(AGENT_TOML.format(name="a").replace(
+        'tools = ["read_file",', 'tools = ["colony_board", "report_verdict", "read_file",'))
+    as_agent("a")
+    assert f"- report #r{bad} " in colony.colony_board()
+    assert colony.report_verdict(f"r{good}", "OK", "59.0% and 60.4% match the paper").startswith(f"Recorded: #r{good} ok.")
+    colony.report_verdict(f"#r{bad}", "misplaced", "60% is LocBench's cost; on SWE-bench cost fell 10% <b>")
+    for args, error in (((good, "fine", "x"), "verdict is one of"), ((good, "ok", " "), "one line of at most"),
+                        ((good, "ok", "x" * 121), "one line of at most"), ((999, "ok", "x"), "no report #r999")):
+        with pytest.raises(ValueError, match=error):
+            colony.report_verdict(*args)
+    assert f"Search cost cut 60% [verifier: misplaced]" in colony.colony_board()
+    assert "Search cost cut 60% (verifier: misplaced: 60% is LocBench's cost; on SWE-bench" in colony.told_owner(now)
+
+    gateway.refresh(now)
+    [edit] = sent(telegram, "editMessageText")
+    assert "1. <b>b</b>: Grep ranking: 59.0% to 60.4% ✓ checked\n2. <b>b</b>: Search cost cut 60%\n" \
+           "   ⚠️ <i>Misplaced:</i> 60% is LocBench's cost; on SWE-bench cost fell 10% &lt;b&gt;" in edit["text"]
+    client, sent_ = fake_client("Done.")
+    colony.wake("b", client=client)  # b's agent.toml doesn't list it
+    assert "report_verdict" not in sent_[0]["tools"]
+
+
 def test_a_tap_answers_first_and_later_taps_are_ignored(root, telegram):
     today = colony.periods(datetime.now(IST))[0]
     approval = colony.ask("a", today, 0.5, "a: Approve $0.50 more for today?")
@@ -860,6 +887,7 @@ def test_reports_are_rated_on_the_dashboard(page, as_agent):
     assert act({"action": "rate", "id": 1, "rating": 0})[0] == 400
     s = request(page, "/api/state", token=page.token)[1]
     assert [(r["text"], r["rating"]) for r in s["reports"]] == [("Found a cheaper model", 1)]  # jobs' reports left out
+    assert s["reports"][0]["verdict"] is None
     assert {x["name"]: x for x in s["agents"]}["a"]["rated"] == {"up": 1, "down": 0, "per_up": 0}
 
 

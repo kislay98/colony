@@ -99,7 +99,8 @@ def state(now: datetime) -> dict:
         "timeline": {"start": first, "end": -(-last_minute // 60) * 60, "rows": rows, "now": minute(colony.iso(now)),
                      "peak": peak if now.astimezone(IST).weekday() < 5 else None},
         "reports": [dict(r) for r in db().execute(
-            "SELECT id, agent, text, urgent, created_at, rating FROM reports WHERE created_at >= ? AND agent NOT LIKE "
+            "SELECT id, agent, text, urgent, created_at, rating, verdict, verdict_note FROM reports WHERE created_at >= ? "
+            "AND agent NOT LIKE "
             "'job-%' ORDER BY id DESC", (colony.iso(now - timedelta(days=colony.TOLD_DAYS)),))],
         "messages": [dict(m) | {"body": None} for m in db().execute(
             "SELECT * FROM messages WHERE substr(created_at, 1, 10) = ? ORDER BY id", (day,))],
