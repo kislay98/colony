@@ -11,6 +11,8 @@ Sort each figure: matches, wrong (the source gives another number; a different u
 another benchmark, model, setting or comparison than the claim puts it with: read the passage around it) or not
 found (after trying it written another way, e.g. 56% vs 0.56). A rounded figure matches if it rounds from the
 source's. Recompute arithmetic the agent did itself, such as a cut from a before and an after, or a ratio.
+If a claim's number is in the source but for something else, it is misplaced, even when the source also gives
+the right number. Figures may be only in a table.
 As soon as you finish a report, record it with report_verdict: ok when every figure matches, otherwise the worst
 of wrong, misplaced or not found. Your owner reads the note beside the report: for ok, what you checked; for a
 problem, the claim and what the source says, e.g. "40% is LocBench's cost; on SWE-bench cost fell 10%". That is

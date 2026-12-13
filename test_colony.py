@@ -1315,7 +1315,7 @@ def test_the_verifier_eval_checker_counts_right_verdicts(tmp_path):
     result = score()
     assert result.returncode == 1 and "claim 9: said ok, expected wrong" in result.stdout
     assert "claim 4: said (nothing), expected ok" in result.stdout
-    assert "3 of 18 right" in result.stdout and result.stdout.endswith("SCORE: 3\n")
+    assert "3 of 32 right" in result.stdout and result.stdout.endswith("SCORE: 3\n")
 
 
 def test_a_job_can_use_an_own_tool(root):

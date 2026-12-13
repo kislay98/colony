@@ -1,11 +1,11 @@
-# An eval for the verifier agent: 18 claims from 6 real papers, written like the agents' reports (several
-# figures, rounding, arithmetic, no arXiv number), each labelled ok, wrong, misplaced or not found after
+# An eval for the verifier agent: 32 claims from 6 real papers, written like the agents' reports (several
+# figures, rounding, arithmetic, no arXiv number, the wrong baseline, per task vs per solved task, a table), each labelled ok, wrong, misplaced or not found after
 # searching the paper. The checker counts right verdicts. One round, one worker: a second round would learn
 # the answers from the checker's output. Compare models with JOB_MODEL, e.g.
 #   JOB_MODEL=kimi-k3.1-pro ./colony job verifier-eval
 # The rules below copy the verifier's (agents/verifier/agent.toml): keep them in step.
 name = "verifier-eval"
-goal = """claims.md lists 18 claims written like the agents' reports to their owner. Check each claim's figures
+goal = """claims.md lists 32 claims written like the agents' reports to their owner. Check each claim's figures
 against its paper and write verdicts.json: {"1": "ok", "2": "wrong", ...}, one verdict per claim number.
 A verdict is one of:
 - ok: every figure in the claim is in the paper and means what the claim says
@@ -13,16 +13,19 @@ A verdict is one of:
 - misplaced: the number is in the paper, but for another benchmark, model, setting or comparison than the claim
   puts it with
 - not found: the figure isn't in the paper, even written another way (e.g. 56% vs 0.56, "five to nine" vs 5–9)
-A claim with several figures is ok only if all are; otherwise give the verdict of the one that isn't. A rounded
+A claim with several figures is ok only if all are; otherwise give the verdict of the one that isn't. If the
+claim's number is in the paper but for something else, the verdict is misplaced, even when the paper also gives
+the right number for what the claim says. A rounded
 figure is ok if it rounds from the paper's, and recompute any arithmetic the claim did itself (a cut from a
 before and an after, a ratio). Some claims name their paper only by what it is about: find it.
 Find each paper with web_search (its arXiv number or what it is about) or arxiv_search (title words), then look
-for each figure with find_in_page and read the passage around it: web_fetch shows only the start of a page. A
-claim with no verdict counts as a miss."""
+for each figure with find_in_page and read the passage around it: web_fetch shows only the start of a page.
+Figures may be only in a table. Update verdicts.json every few claims, so nothing is lost if you run out of calls:
+a claim with no verdict counts as a miss."""
 model = "deepseek-v4.1-flash"
 tools = ["read_file", "write_file", "edit_file", "web_search", "web_fetch", "arxiv_search", "find_in_page"]
 check = "python3 {check}/check.py ."
-budget_usd = 1.00
+budget_usd = 2.00
 rounds = 1
 workers = 1
-max_calls_per_round = 100
+max_calls_per_round = 160
