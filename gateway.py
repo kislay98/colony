@@ -9,7 +9,8 @@ What reaches the owner:
   budget approvals if budget_approvals_in_quiet_hours. Items that arrive within BATCH of each other go out as
   one message. Everything else waits for the digest.
 Answers work here and with `colony approve|deny|answer`. The first answer wins, and every Telegram message that
-shows the item is edited to say how, where and when it was decided, and loses its buttons.
+shows the item is edited to say how, where and when it was decided, and loses its buttons. Each report has
+👍/👎 buttons too: the owner's rating (the latest tap counts) shows on the report and in every agent's next wake.
 
 Setup: a bot from @BotFather, then TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env (`colony doctor` finds the ID).
 """
@@ -77,10 +78,17 @@ def e(text) -> str:
     return html.escape(str(text), quote=False)
 
 
-def show(kind: str, row, now: datetime) -> tuple:
-    """(text, rows of buttons) for one item as it stands now: answered items say how, and lose their buttons."""
+RATING = {1: " 👍", -1: " 👎"}
+
+
+def show(kind: str, row, now: datetime, n: int = 0) -> tuple:
+    """(text, rows of buttons) for one item as it stands now: answered items say how, and lose their buttons.
+    A report is item n of its message, rated with buttons that keep showing so a tap can be changed."""
     if kind == "r":
-        return f"{'⚠️ ' if row['urgent'] else '• '}<b>{e(row['agent'])}</b>: {e(row['text']).replace(chr(10), chr(10) + '   ')}", []
+        text = (f"{n}. {'⚠️ ' if row['urgent'] else ''}<b>{e(row['agent'])}</b>: "
+                f"{e(row['text']).replace(chr(10), chr(10) + '   ')}{RATING.get(row['rating'], '')}")
+        return text, [[{"text": f"👍 {n}", "callback_data": f"r:{row['id']}:1"},
+                       {"text": f"👎 {n}", "callback_data": f"r:{row['id']}:-1"}]]
     if kind == "q":
         text = f"<b>#q{row['id']}</b> {e(row['agent'])} asks: {e(row['question'])}"
         if row["answer"]:
@@ -101,12 +109,16 @@ def show(kind: str, row, now: datetime) -> tuple:
 def render(header: str, items: list, now: datetime) -> tuple:
     """The message as it stands now: the header's first part, reports, what needs an answer, the header's rest."""
     top, _, rest = (part.strip("\n") for part in header.partition(ITEMS))
-    reports, asks, buttons = [], [], []
+    reports, asks, buttons, rates = [], [], [], []
     for kind, item_id in items:
         if row := fetch(kind, item_id):
-            text, rows = show(kind, row, now)
+            text, rows = show(kind, row, now, len(reports) + 1)
             (reports if kind == "r" else asks).append(text)
-            buttons += rows
+            if kind == "r":
+                rates += rows[0]
+            else:
+                buttons += rows
+    buttons = [rates[i:i + 4] for i in range(0, len(rates), 4)] + buttons  # two reports' buttons a row
     parts = [top] + (["<b>Worth knowing</b>\n" + "\n".join(reports)] if reports else []) + (
         ["<b>Needs you</b>\n" + "\n\n".join(asks)] if asks else []) + ([rest] if rest else [])
     text = "\n\n".join(parts)
@@ -249,9 +261,12 @@ def tick(now: datetime, hold: bool = False) -> None:
 
 
 def press(data: str) -> str:
-    """Act on a button: 'a:<id>:y|n' or 'q:<id>:<option>'. Returns what Telegram shows the owner."""
+    """Act on a button: 'a:<id>:y|n', 'q:<id>:<option>' or 'r:<id>:1|-1'. Returns what Telegram shows the owner."""
     try:
         kind, item_id, choice = data.split(":")
+        if kind == "r":
+            row = colony.rate(int(item_id), int(choice), via="Telegram")
+            return f"Saved: {'useful' if row['rating'] == 1 else 'not useful'}. {row['agent']} sees it at its next wake."
         if kind == "a":
             won, row = colony.answer(int(item_id), choice == "y", via="Telegram")
             outcome = "Approved" if row["answer"] == "approve" else "Declined"

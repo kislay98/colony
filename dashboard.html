@@ -16,6 +16,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-
 button{font:inherit;cursor:pointer;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600}
 button.primary{border:none;background:var(--acc);color:var(--card)}
 button:disabled{opacity:.5;cursor:default}
+button.on{background:var(--bluebg);border-color:var(--blue);color:var(--blue)}
 button:focus-visible,.msg:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .wrap{max-width:1360px;margin:0 auto;padding:32px 24px 40px;display:flex;flex-direction:column;gap:24px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px}
@@ -103,6 +104,10 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;p
       <div style="display:flex;gap:10px" id="daynames"></div>
     </section>
   </div>
+  <section class="card pad" aria-labelledby="rep-h">
+    <div class="between"><h2 id="rep-h">Reports to you, last 7 days</h2><span class="mute small" id="repsum"></span></div>
+    <div id="reports"></div>
+  </section>
   <footer class="mute tiny" style="text-align:center" id="foot"></footer>
 </div>
 <aside class="drawer" id="drawer" aria-label="Details"></aside>
@@ -221,7 +226,7 @@ function card(a) {
     <div class="between" style="align-items:center;margin-top:auto">
       <div class="small"><span class="mute">Next wake </span><span class="mono" style="font-weight:500">${a.next ? day(a.next) : a.state === "awake" ? "set at the end" : "–"}</span><span class="mute">${a.next ? " · " + until(a.next) : ""}</span></div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="mono tag">${esc(a.model)}</span>
-        <span class="tiny mute">${plural(a.fails, "failure")}${a.unread ? ` · ${a.unread} unread` : ""}</span></div></div>
+        <span class="tiny mute" title="Your ratings of its reports this month, and its spend this month per useful one">${plural(a.fails, "failure")}${a.unread ? ` · ${a.unread} unread` : ""}${a.rated.up + a.rated.down ? ` · ${a.rated.up} 👍 ${a.rated.down} 👎${a.rated.per_up != null ? " · " + money(a.rated.per_up) + " per 👍" : ""}` : ""}</span></div></div>
     <div class="buttons">
       <button type="button" ${act({action: "wake", agent: a.name})} ${a.state === "awake" ? "disabled" : ""}>Wake now</button>
       <button type="button" ${act({action: paused ? "resume" : "pause", agent: a.name})} ${paused && S.stopped ? "disabled" : ""}>${paused ? "Resume" : "Pause"}</button>
@@ -266,6 +271,16 @@ function messages(s) {
     : `<div class="mute small" style="padding:10px 0;border-top:1px solid var(--line)">No messages between agents today.</div>`;
 }
 
+function reports(s) {
+  const rated = s.reports.filter((r) => r.rating).length;
+  $("repsum").textContent = `${plural(s.reports.length, "report")} · ${rated} rated · agents see your ratings`;
+  $("reports").innerHTML = s.reports.length ? s.reports.map((r) => `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px 0;border-top:1px solid var(--line)">
+      <div style="flex:1 1 420px;min-width:0"><div class="mute tiny">${day(r.created_at)} · <b style="color:var(--ink)">${esc(r.agent)}</b>${r.urgent ? " · urgent" : ""}</div><div class="small">${esc(r.text)}</div></div>
+      <div class="buttons">${[[1, "👍", "Useful"], [-1, "👎", "Not useful"]].map(([v, icon, label]) =>
+        `<button type="button" aria-label="${label}" aria-pressed="${r.rating === v}" class="${r.rating === v ? "on" : ""}" ${act({action: "rate", id: r.id, rating: v})}>${icon}</button>`).join("")}</div></div>`).join("")
+    : `<div class="mute small" style="padding:10px 0;border-top:1px solid var(--line)">No reports in the last 7 days.</div>`;
+}
+
 function spend(s) {
   const top = Math.max(...s.days.map((d) => d.spent), 0.0001);
   $("days").setAttribute("aria-label", "Daily spend: " + s.days.map((d) => `${d.day} ${money(d.spent)}`).join(", "));
@@ -286,7 +301,7 @@ async function refresh() {
       shown = key; S = next;
       const f = document.activeElement, was = f && f.tagName === "BUTTON" && !f.closest("#drawer")
         ? [f.dataset.act, f.dataset.open, f.dataset.thread] : null;
-      header(S); tiles(S); needs(S); agents(S); timeline(S); messages(S); spend(S);
+      header(S); tiles(S); needs(S); agents(S); timeline(S); messages(S); spend(S); reports(S);
       if (was) for (const b of document.querySelectorAll("button"))
         if (b.dataset.act === was[0] && b.dataset.open === was[1] && b.dataset.thread === was[2]) { b.focus(); break; }
     }

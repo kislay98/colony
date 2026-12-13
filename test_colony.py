@@ -690,6 +690,28 @@ def test_the_decision_log_answers_a_repeat_question(root, as_agent):
     assert "from your owner" in colony.read_mail()
 
 
+def test_the_owner_rates_reports_on_telegram_and_every_agent_sees_it(root, telegram):
+    now = datetime.now(IST)
+    first, second, third = (add_report("b", f"Finding {n}", created=now) for n in (1, 2, 3))
+    gateway.send("digest", "<b>colony</b>" + gateway.ITEMS, [("r", first), ("r", second), ("r", third)], now)
+    [message] = sent(telegram)
+    assert [[b["text"] for b in row] for row in message["reply_markup"]["inline_keyboard"]] == [
+        ["👍 1", "👎 1", "👍 2", "👎 2"], ["👍 3", "👎 3"]]
+
+    telegram.updates = [[tap(1, f"r:{second}:-1"), tap(2, f"r:{second}:1"), tap(3, f"r:{third}:-1")]]
+    gateway.poll(0)
+    assert sent(telegram, "answerCallbackQuery")[0]["text"] == "Saved: not useful. b sees it at its next wake."
+    [edit] = sent(telegram, "editMessageText")
+    assert "2. <b>b</b>: Finding 2 👍\n3. <b>b</b>: Finding 3 👎" in edit["text"]  # the latest tap counts
+    assert len(edit["reply_markup"]["inline_keyboard"]) == 2  # the buttons stay, so a rating can be changed
+    assert f"- b, {now.date()} (owner: useful): Finding 2\n- b, {now.date()} (owner: not useful): Finding 3" in (
+        colony.told_owner(now))
+    add_run("b", started=now)
+    colony.db().execute("UPDATE runs SET cost_usd = 0.06")
+    assert colony.ratings("b", colony.periods(now)[1]) == {"up": 1, "down": 1, "per_up": 0.06}
+    assert gateway.press("r:999:1") == "no report #r999" and gateway.press(f"r:{first}:5").startswith("a rating is")
+
+
 def test_a_tap_answers_first_and_later_taps_are_ignored(root, telegram):
     today = colony.periods(datetime.now(IST))[0]
     approval = colony.ask("a", today, 0.5, "a: Approve $0.50 more for today?")
@@ -734,7 +756,7 @@ def test_the_digest_comes_once_a_weekday_with_what_each_agent_did(root, telegram
     assert digest["parse_mode"] == "HTML" and digest["text"] == (
         "<b>colony</b> · Mon 7 Dec\n\n"
         "<b>a</b> · Checked prices: no change\n\n"
-        "<b>Worth knowing</b>\n• <b>b</b>: Found a cheaper model\n\n"
+        "<b>Worth knowing</b>\n1. <b>b</b>: Found a cheaper model\n\n"
         "<b>Needs you</b>\n<b>#q1</b> a asks: Track Qwen models too?\n\n"
         "⚠️ <b>b</b> failed: missing write_journal\n\n"
         "$0.0120 spent since the last digest · $0.0120 of $40.00 this month")
@@ -827,6 +849,20 @@ def test_the_state_shows_agents_spend_what_waits_and_messages(page, as_agent):
     assert [r["name"] for r in s["timeline"]["rows"]] == ["a", "b"] and s["timeline"]["rows"][0]["bars"][0]["status"] == "ok"
 
 
+def test_reports_are_rated_on_the_dashboard(page, as_agent):
+    as_agent("a")
+    colony.report("Found a cheaper model")
+    colony.db().execute("INSERT INTO reports (agent, text, created_at) VALUES ('job-demo', 'Job demo: done', ?)",
+                        (colony.iso(datetime.now(IST)),))
+    act = lambda body: request(page, "/api/act", body=body, header=page.token)
+    assert act({"action": "rate", "id": 1, "rating": -1}) == (200, {"message": "Rated not useful. a sees it at its next wake."})
+    assert act({"action": "rate", "id": 1, "rating": 1})[1]["message"].startswith("Rated useful.")
+    assert act({"action": "rate", "id": 1, "rating": 0})[0] == 400
+    s = request(page, "/api/state", token=page.token)[1]
+    assert [(r["text"], r["rating"]) for r in s["reports"]] == [("Found a cheaper model", 1)]  # jobs' reports left out
+    assert {x["name"]: x for x in s["agents"]}["a"]["rated"] == {"up": 1, "down": 0, "per_up": 0}
+
+
 def test_actions_from_the_dashboard(page, as_agent):
     act = lambda body: request(page, "/api/act", body=body, header=page.token)
     approval = colony.ask("a", colony.periods(datetime.now(IST))[0], 0.5, "a: Approve $0.50 more?")
@@ -870,7 +906,7 @@ def test_reports_and_headlines_stay_short_and_agent_text_cant_format_telegram(ro
     colony.report("Qwen <b>4</b> is out\n  & it's  cheaper ")
     gateway.send("digest", "<b>colony</b>" + gateway.ITEMS, [("r", 1)], NOW)
     assert sent(telegram)[0]["text"] == ("<b>colony</b>\n\n<b>Worth knowing</b>\n"
-                                         "• <b>a</b>: Qwen &lt;b&gt;4&lt;/b&gt; is out\n   &amp; it's cheaper")
+                                         "1. <b>a</b>: Qwen &lt;b&gt;4&lt;/b&gt; is out\n   &amp; it's cheaper")
 
 
 def test_the_drawer_lists_and_shows_workspace_files_but_nothing_outside(page, root):
@@ -923,6 +959,21 @@ def test_the_board_shows_what_other_agents_did_and_only_to_agents_that_list_it(r
     client, sent = fake_client("Done.")
     colony.wake("b", client=client)  # b's agent.toml doesn't list it
     assert "colony_board" not in sent[0]["tools"]
+
+
+def test_a_wake_sees_what_the_owner_was_already_told_this_week(root, as_agent):
+    as_agent("b")
+    for text in ("Old news", "Cache placement made costs 3.4x cheaper (arXiv 2612.15434)", "Job demo: done"):
+        colony.report(text)
+    colony.db().execute("UPDATE reports SET created_at = ? WHERE text = 'Old news'",
+                        (colony.iso(datetime.now(IST) - timedelta(days=8)),))
+    colony.db().execute("UPDATE reports SET agent = 'job-demo' WHERE text = 'Job demo: done'")
+    client, sent = fake_client("Done.")
+    colony.wake("a", client=client)
+    system = sent[0]["messages"][0]["content"]
+    assert f"- b, {datetime.now(IST).date()}: Cache placement made costs 3.4x cheaper (arXiv 2612.15434)\nDon't report" in system
+    assert "Old news" not in system and "Job demo" not in system  # older than a week, or a job's
+    assert "(nothing yet)" in colony.told_owner(datetime.now(IST) + timedelta(days=30))
 
 
 def test_a_long_board_cuts_old_history_not_the_newest_mail(root, as_agent, monkeypatch):

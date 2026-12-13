@@ -3,7 +3,7 @@
 dashboard.html polls /api/state every few seconds and draws it. Every request needs the token: in the URL for
 the page and its reads, and in the X-Token header for actions, which a page on another site can't send; the
 Host check stops DNS rebinding. Actions match the CLI's: wake now, pause or resume, approve or stop a budget
-approval, answer a question. The first answer wins wherever it is given, and the gateway then edits Telegram.
+approval, answer a question; and rate a report, as on Telegram. The first answer wins wherever it is given, and the gateway then edits Telegram.
 """
 
 import json
@@ -69,7 +69,7 @@ def state(now: datetime) -> dict:
             "since": awake[name]["started_at"] if name in awake else None,
             "last": {"at": last["started_at"], "status": last["status"],
                      "headline": last["headline"] or last["error"] or "(no headline)"} if last else None,
-            "next": nxt, "unread": len(colony.unread(name)),
+            "next": nxt, "unread": len(colony.unread(name)), "rated": colony.ratings(name, month),
         })
     waiting = [{"kind": "a", "id": a["id"], "title": a["question"],
                 "detail": ("Approving adds $0.50 for today and resumes the wake where it stopped." if a["agent"]
@@ -98,6 +98,9 @@ def state(now: datetime) -> dict:
         "agents": agents,
         "timeline": {"start": first, "end": -(-last_minute // 60) * 60, "rows": rows, "now": minute(colony.iso(now)),
                      "peak": peak if now.astimezone(IST).weekday() < 5 else None},
+        "reports": [dict(r) for r in db().execute(
+            "SELECT id, agent, text, urgent, created_at, rating FROM reports WHERE created_at >= ? AND agent NOT LIKE "
+            "'job-%' ORDER BY id DESC", (colony.iso(now - timedelta(days=colony.TOLD_DAYS)),))],
         "messages": [dict(m) | {"body": None} for m in db().execute(
             "SELECT * FROM messages WHERE substr(created_at, 1, 10) = ? ORDER BY id", (day,))],
         "closed": db().execute("SELECT COUNT(*) FROM closed_threads WHERE substr(closed_at, 1, 10) = ?",
@@ -188,6 +191,9 @@ def do(body: dict) -> str:
         won, row = colony.answer_question(int(body["id"]), int(body["option"]), via="dashboard")
         return (f"Answered: {row['answer']}. It goes to {row['agent']}'s mailbox." if won
                 else f"Already answered: {row['answer']} ({gateway.decided_how(row)}).")
+    if action == "rate":
+        row = colony.rate(int(body["id"]), int(body["rating"]), via="dashboard")
+        return f"Rated {'useful' if row['rating'] == 1 else 'not useful'}. {row['agent']} sees it at its next wake."
     if action in ("pause", "resume"):
         colony.set_paused(body["agent"], action == "pause")
         who = "Every agent" if body["agent"] == "all" else body["agent"]
