@@ -8,6 +8,7 @@ import json
 import pathlib
 import re
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -1166,7 +1167,7 @@ def test_a_job_keeps_going_on_the_checkers_feedback_until_it_passes(root):
     assert not (pathlib.Path(result["best"]) / "check.py").exists()
     assert colony.last_run("job-demo")["headline"] == "Round 2, worker 1: scored 42, meets the goal"
     report = colony.db().execute("SELECT text FROM reports").fetchone()[0]
-    assert report.startswith("Job demo: met the goal after 2 rounds and 2 attempts, best score 42")
+    assert report.startswith("Job demo (deepseek-v4.1-flash): met the goal after 2 rounds and 2 attempts, best score 42")
 
 
 def test_workers_build_on_the_best_attempts_in_the_pool(root):
@@ -1294,6 +1295,27 @@ def test_own_tools_cant_take_a_built_in_name_and_unknown_tools_are_refused(root)
     add_tool(root, "read_file", "def run(text):\n    return ''\n")
     with pytest.raises(ValueError, match="can't reuse a built-in tool's name"):
         colony.own_tools()
+
+
+def test_job_model_runs_a_job_on_another_model(root, monkeypatch):
+    add_job(root)
+    monkeypatch.setenv("JOB_MODEL", "kimi-k3.1-pro")
+    assert jobs.load("demo")["model"] == "kimi-k3.1-pro"
+    monkeypatch.setenv("JOB_MODEL", "no-such-model")
+    with pytest.raises(ValueError, match="no-such-model has no price"):
+        jobs.load("demo")
+
+
+def test_the_verifier_eval_checker_counts_right_verdicts(tmp_path):
+    check = pathlib.Path(__file__).parent / "jobs/verifier-eval/check/check.py"
+    score = lambda: subprocess.run([sys.executable, str(check), str(tmp_path)], capture_output=True, text=True)
+    assert "SCORE: 0" in score().stdout  # no verdicts.json yet, as in the seed
+    (tmp_path / "verdicts.json").write_text(json.dumps({"1": "ok", "3": {"verdict": "Misplaced"}, "6": "not_found",
+                                                         "9": "ok"}))
+    result = score()
+    assert result.returncode == 1 and "claim 9: said ok, expected wrong" in result.stdout
+    assert "claim 4: said (nothing), expected ok" in result.stdout
+    assert "3 of 18 right" in result.stdout and result.stdout.endswith("SCORE: 3\n")
 
 
 def test_a_job_can_use_an_own_tool(root):

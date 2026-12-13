@@ -1,6 +1,7 @@
 """jobs: one-off work with a goal, a checker and a budget, beside colony's scheduled agents.
 
     ./colony job <name>
+    JOB_MODEL=kimi-k3.1-pro ./colony job <name>    # the same job on another model, e.g. to compare them
 
 jobs/<name>/
   job.toml   # goal, model, tools, check command, budget, rounds, workers
@@ -57,6 +58,7 @@ def load(name: str) -> dict:
         raise ValueError(f"bad job name {name!r}")
     with open(os.path.join(colony.ROOT, "jobs", name, "job.toml"), "rb") as f:
         cfg = DEFAULTS | tomllib.load(f)
+    cfg["model"] = os.environ.get("JOB_MODEL") or cfg["model"]  # run one job, e.g. an eval, on another model
     if cfg["model"] not in colony.prices():
         raise ValueError(f"{cfg['model']} has no price in prices.toml, so its spend can't be tracked")
     if cfg["review_model"] and cfg["review_model"] not in colony.prices():
@@ -265,7 +267,7 @@ def run(name: str, client=None) -> dict:
 
     top, usd = best(name, run, 1)[0], colony.spent(colony.periods(start)[0], agent) - base
     attempts = db().execute("SELECT COUNT(*) FROM attempts WHERE job = ? AND run = ? AND round > 0", (name, run)).fetchone()[0]
-    summary = (f"Job {name}: {'met the goal' if top['done'] else 'goal not met'} after {rounds} round"
+    summary = (f"Job {name} ({cfg['model']}): {'met the goal' if top['done'] else 'goal not met'} after {rounds} round"
                f"{'s' if rounds > 1 else ''} and {attempts} attempt{'s' if attempts != 1 else ''}, best score "
                f"{top['score']:g}, {colony.usd(usd)}" + ("" if top["done"] else f" (stopped: {stopped})"))
     db().execute("INSERT INTO reports (agent, text, created_at) VALUES (?, ?, ?)",

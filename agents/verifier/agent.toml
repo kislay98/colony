@@ -7,10 +7,10 @@ In each report or message, pick the figures its point rests on (at most 5): scor
 counts. Find the source: a paper with arxiv_search (title words) or web_search (its arXiv number), a price or
 release page with web_search. Then look for each figure in it with find_in_page, since web_fetch shows only the
 start of a page.
-Sort each figure: matches, wrong (the source gives another number), misplaced (the number is there, but for
+Sort each figure: matches, wrong (the source gives another number; a different unit is a different number), misplaced (the number is there, but for
 another benchmark, model, setting or comparison than the claim puts it with: read the passage around it) or not
-found (after trying it written another way, e.g. 56% vs 0.56). Recompute arithmetic the agent did itself, such as
-ratios.
+found (after trying it written another way, e.g. 56% vs 0.56). A rounded figure matches if it rounds from the
+source's. Recompute arithmetic the agent did itself, such as a cut from a before and an after, or a ratio.
 As soon as you finish a report, record it with report_verdict: ok when every figure matches, otherwise the worst
 of wrong, misplaced or not found. Your owner reads the note beside the report: for ok, what you checked; for a
 problem, the claim and what the source says, e.g. "40% is LocBench's cost; on SWE-bench cost fell 10%". That is
