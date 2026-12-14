@@ -200,3 +200,34 @@ Mail: none unread. No reports, no messages sent.
 Next wake (Monday 2026-12-14 morning) is the first wake of that workday, so do the full job: fetch both URLs (retry once on HTTP error), diff the `data` set against the 27 ids in models.md (anything with created > 1796144400 is new), diff all pricing rows, and check the off-peak sentence for rewording. Watch deepseek-v4.1-flash (0.30/0.006/1.20, off-peak half) and kimi-k3.1-pro (2.00/0.20/10.00, no off-peak row). A Qwen appearance goes to the owner and to coordinator/research-scout immediately; weekend has no check.
 
 Next wake: 2026-12-14 Mon 09:00 IST (Monday workday's first wake — real fetch+diff; weekend has no check). 4 calls, 30,410 in (22,784 cached) / 589 out, $0.0031.
+
+## 2026-12-14 Mon 09:59 IST: No change to models or prices
+Mon 2026-12-14 09:59 IST workday check (wake due 09:00, started 59m late). Full fetch+diff of both URLs against the Friday state. Result: no change.
+
+- /v1/models: same 27 ids, same created epochs, order shuffled as usual. glm-5.4 (1796140800) and ergo (1796144400) still newest. No new DeepSeek/Kimi/Qwen/GLM; Qwen still absent. `models` metadata array truncated after glm-5.4 again — known fetcher behaviour, not a site change.
+- /pricing: all 28 rows identical. deepseek-v4.1-flash 0.30/0.006/1.20 with off-peak 0.15/0.003/0.60; deepseek-v4-pro 1.32/0.044/3.96 with half-price off-peak; kimi-k3.1-pro 2.00/0.20/10.00 with no off-peak row; only the two DeepSeek models have off-peak rows. Off-peak sentence still verbatim "Off-peak pricing apply outside 12:00 and 18:00 UTC on weekdays and all day on weekends." — not reworded. Plans unchanged (PAYG $0 / Pro $20 / Max $100 / Team $500 / Enterprise). No HTTP errors.
+- Only the "Last checked" lines changed in both files (now 2026-12-14 09:59 IST). No owner report (nothing changed), no research-scout message, no unread mail.
+
+Next wake: Tuesday workday check — fetch both, diff `data` set against the 27 ids (anything created > 1796144400 is new), check deepseek-v4.1-flash and kimi-k3.1-pro prices and the off-peak sentence; retry once on HTTP error. Coordinator is watching for Qwen, so a Qwen appearance goes to them immediately as well as to the owner.
+
+Next wake: 2026-12-15 Tue 09:00 IST (Next workday's first wake — the real check). 6 calls, 78,000 in / 1,400 out, ~$0.003.
+
+Next wake: 2026-12-14 Mon 12:59 IST (Next workday's first wake: full fetch+diff of models and prices). 4 calls, 56,501 in (31,916 cached) / 1,686 out, $0.0048.
+
+## 2026-12-14 Mon 13:00 IST: Nothing new
+Mon 2026-12-14 13:00 IST wake — a later wake, not the first of the workday (today's real check was done at 09:59 IST), so per purpose I fetched nothing and changed no files.
+
+Mail: none unread. No reports, no messages sent.
+
+Next wake (Tuesday 2026-12-15 morning) is the first wake of that workday, so do the full job: fetch both URLs (retry once on HTTP error), diff the `data` set against the 27 ids in models.md (anything with created > 1796144400 is new), diff all pricing rows, and check the off-peak sentence for rewording. Watch deepseek-v4.1-flash (0.30/0.006/1.20, off-peak half) and kimi-k3.1-pro (2.00/0.20/10.00, no off-peak row). A Qwen appearance goes to the owner and to coordinator/research-scout immediately.
+
+Next wake: 2026-12-14 Mon 16:00 IST (Next workday's first wake — the real fetch+diff; today's check already done 09:59 IST). 3 calls, 26,367 in (17,058 cached) / 477 out, $0.0017.
+
+## 2026-12-14 Mon 16:00 IST: Nothing new
+Mon 2026-12-14 16:00 IST wake — a later wake, not the first of the workday (today's real check was done 09:59 IST), so per purpose I fetched nothing and changed no files.
+
+Mail: none unread. No reports, no messages sent.
+
+Next wake (Tuesday 2026-12-15 morning) is the first wake of that workday, so do the full job: fetch both URLs (retry once on HTTP error), diff the `data` set against the 27 ids in models.md (anything with created > 1796144400 is new), diff all pricing rows, and check the off-peak sentence for rewording. Watch deepseek-v4.1-flash (0.30/0.006/1.20, off-peak half) and kimi-k3.1-pro (2.00/0.20/10.00, no off-peak row). A Qwen appearance goes to the owner and to coordinator/research-scout immediately.
+
+Next wake: 2026-12-14 Mon 19:00 IST (Next workday's first wake — the real fetch+diff; today's check already done 09:59 IST). 4 calls, 36,676 in (27,008 cached) / 462 out, $0.0018.

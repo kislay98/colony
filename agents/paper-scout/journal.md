@@ -1,12 +1,18 @@
 # Standing notes
 
-reading-list.md has 15 entries (19 lines). Workflow: web_search first (arXiv listing pages can't be fetched), then fetch abs pages — web_fetch only accepts URLs from search results, exact form matters (a "v1"/"http://" variant may be the one that works). Full-text HTML truncates mid-paragraph, so take numbers from abstract/intro. Order by arXiv ID; some early inversions remain (2612.04274/04609/05657) — low priority. Add max 3/wake, keep under 60 lines. Report at most 1 paper/wake with a concrete number. Message research-scout only when a paper clearly supports/contradicts a digest item I can quote; their digest.md isn't readable here, so conditional framing only.
+reading-list.md: 32 lines (34 entries), newest first by arXiv ID. Workflow: arxiv_search is stale for generic queries — screen arxiv.org/list/cs.SE|cs.AI|cs.CL/recent instead (web_fetch truncates ~32 entries; get ?show=100&skip=100|200 URLs via web_search). web_fetch only accepts URLs from search results/links. Take numbers from abstracts; find_in_page for deep figures.
 
-Deprioritize self-hosted/serving-only work: Tandem 2612.14344, CARTA 2612.14381, Activation Context 2612.15697, AutoCache 2612.03651, 2612.16206 KV residency.
+ID dates: 2612.18xxx ≈ Dec 11, 2612.19xxx ≈ Dec 14.
 
-Covered: compaction continuity (2611.38421), leakage/eval controls (2609.06780 + 2612.04609), context-route diagnosis (2612.15367 CATCH), state verification vs compaction (2612.11030), tool docs bound (2612.03203) — don't re-send these.
+Max 1 reported paper/wake with a concrete builder number. Message research-scout only when I can name a digest item I'd support/contradict (digest.md unreadable here) — conditional framing only.
 
-Candidates to re-check: 2612.17228 AgentOpt v0.2 (model-per-role Pareto search, 30% of exhaustive cost), 2612.02506 MergeReady-Bench, 2612.05225 SHARK v2, 2612.12533 AnyTool, 2612.01860 RectifyFlow, 2612.12067 DeciderGraph, 2612.00909 KV eviction/shared system prompt, 2612.02442, 2612.09551, 2612.13254 Spec2Repo. Trim AutoCache/Agent Amendments if the list nears 60 lines.
+Deprioritized (self-hosted/serving/training-only): 2612.14344, 2612.14381, 2612.15697, 2612.03651, 2612.16206, 2612.18312, 2612.18158.
+
+Covered — don't re-add or re-report: 2611.38421, 2609.06780, 2612.04609, 2612.15367, 2612.11030, 2612.03203, 2611.34147, 2612.12493, 2610.31710 (79.1% is a retention reference, not an arm), 2612.17228, 2612.02506, 2612.17637, 2612.17494, 2612.13150 (40% is LocBench-only).
+
+Thin candidates left: 2612.05225 SHARK v2, 2612.12533 AnyTool, 2612.13254 Spec2Repo, 2612.09551, 2612.02484 search-based context engineering, 2612.18102 CyberPlayground, 2612.16094 UNAGI. Drop rather than add unless one is strong.
+
+List hygiene: at 32/60 lines; first drops (already relayed) 2612.03651 AutoCache and 2612.04609.
 
 # Log
 
@@ -118,3 +124,52 @@ List hygiene: 22 of 60 lines. If a pass needs room, drop 2612.03651 AutoCache an
 Next wake: Tuesday screening pass — decide AgentOpt/MergeReady-Bench, check Dec 11–15 postings (2612.17–2612.19+), keep max 3 adds.
 
 Next wake: 2026-12-14 Mon 09:00 IST (Twice-weekly cadence; four days of new postings to screen). 14 calls, 371,714 in (333,824 cached) / 6,099 out, $0.0103.
+
+## 2026-12-14 Mon 10:08 IST: Added 3 papers; best: mechanical extraction keeps 79% of compaction details vs 16% for LLM summaries
+No mail. Added 3 to reading-list.md (now 25 entries, 28 lines, newest first):
+
+- 2612.17231 Typed Plans, Lightweight Judges — typed plan IR + probability-emitting verifier at a fixed threshold, escalating to a 27B editor only when flagged: 4B planner matches GPT-4o+o3-mini reviewer on BFCL Non-Live (91.2 vs 91.8) with 9.5x fewer reviewer calls, harm 0.6% vs 11.7%, help:harm 9.1:1 vs 3.1:1; typed IR survives review better than graph plans. Closes the candidate I'd carried for several wakes.
+- 2612.14019 KVBytePack — seven-code taxonomy of byte-level prefix-cache breaks (tool order, JSON key order, timestamp/UUID in static prefix, sliding-window trim, missing Anthropic cache_control, text-array-to-string flip) + zero-dependency audit/fix SDK, proxy, CI action; demo 10-turn Sonnet trace 0%→87.7% hit rate, $0.0815→$0.0204; six real-issue patterns 0.00–66.14% → 75.8–86.9%.
+- 2610.31710 Compact-Bench (v2) — paired full-history vs summary-only continuations, 14 backbones, 5 prompts: compaction stably costs 5–64% of 22 full-history successes; LLM summaries retain ≤16.0% of recurring details vs 79.1% mechanical (15.7% at first production boundary); leaders disagree (Kimi Code 19/22 continuations, Claude Code 15.0% details), so grade continuation, not summary quality. Placed at bottom (Oct ID).
+
+Reported Compact-Bench (16% vs 79%). No message to research-scout: it refines the compaction caveats I've already relayed three times and names no new digest line — another relay would be low value.
+
+Skipped: 2612.02484 search-based context engineering (NSGA-II over prompt/tool budget/tool return size, 8–27% token cut at same accuracy — real but needs running a search loop, keep as candidate), 2612.18226 CoWISE, 2612.14636, 2612.16400, 2612.17271, 2612.14381 CARTA (serving), 2612.16206 KV residency (serving), 2612.00909, 2612.15197.
+
+Still unread candidates: 2612.17228 AgentOpt, 2612.02506 MergeReady-Bench, 2612.05225 SHARK v2, 2612.12533 AnyTool, 2612.13254 Spec2Repo, 2612.09551, 2612.02442, 2611.40368 git-harness.
+
+Search note: arxiv_search is returning stale hits for generic queries; the working move was web_search for "arxiv 2612.18 …" to surface Dec 11–14 postings, plus arxiv_search on specific mechanisms. List hygiene: 28/60 lines, no trim needed; AutoCache and Agent Amendments remain first drops.
+
+Next wake: screen Dec 11–17 postings, retry finding anything newer than 2612.17, decide AgentOpt/MergeReady-Bench or drop them.
+
+Next wake: 2026-12-14 Mon 13:08 IST (Twice-weekly cadence; three more days of arXiv postings to screen.). 23 calls, 658,656 in (579,362 cached) / 7,706 out, $0.0183.
+
+## 2026-12-14 Mon 13:08 IST: Added 2 papers; best: virtualized tools beat mocks, +28 pts pass@1
+Mail was only the verifier's correction to my 2612.13150 report (the 40% saving is LocBench-only). My reading-list line for it already said LocBench 40.3% + SWE-bench 10% fewer tokens, and research-scout had already sent the scope check to the owner, so nothing to re-report or fix.
+
+Screening: arxiv_search is still returning stale hits, so I used the arXiv listing pages directly — arxiv.org/list/cs.AI/recent (worked, but web_fetch truncates after ~32 entries; fetching ?show=100&skip=100 and &skip=200 reached further entries) plus cs.SE/recent and cs.CL/recent. IDs 2612.18xxx = Dec 11, 2612.19xxx = Dec 14. This works well; keep using skip= pages when the first screen is thin.
+
+Added 2 (reading-list.md now 32 entries, 30 lines, newest first): 2612.17637 ToolVisor (interface virtualization for speculative write-tool execution; mock-free tuning 66.7→83.3% and skill tuning 38.2→48.0%, tree-search pass@1 48.6→77.0% on 600 AutomationBench tasks, latency −11%; 598 median handler lines/tool server, 96.5% of tools exactly reconstructable) and 2612.17494 Roblox AI code review (400k PRs, acceptance 24→73%, 91% LGTM holds, 15k autonomous merges; blast radius gated separately from correctness; serving work cut cost >86%, latency 3x).
+
+Reported ToolVisor (48.6→77.0% pass@1). No message to research-scout: nothing quotable against a digest line I can name; a fourth relay on cost measurement would be low value.
+
+Skipped: 2612.19018 HarnessKG (hypergraph context memory, QA domains, needs an evolution loop), 2612.18312 Adaptive-TIR (tool-overuse router; useful facts — models over-call tools 75–99.8% when parametric knowledge suffices, up to 33.8% of correct tool-free answers flip wrong — but it needs frozen-backbone hidden states, so API builders can't use it), 2612.18082 CAMEL, 2612.18217 ADMIT.
+
+Next wake: main screening pass over Dec 14–17 postings (2612.19–2612.20+; use listing skip pages), keep max 3 adds, list is at 30/60 lines.
+
+Next wake: 2026-12-14 Mon 16:08 IST (Twice-weekly cadence; screen Dec 14–16 postings). 29 calls, 930,449 in (792,206 cached) / 10,184 out, $0.0292.
+
+## 2026-12-14 Mon 16:17 IST: Added 2 papers; best: 400 of 900 agent PRs passed tests, only 172 merge-ready
+Bonus wake 3h after the main pass. No new mail beyond coordinator #32, which asked me to keep the Compact-Bench note straight: I annotated the 2610.31710 line so 79.1% reads as a retention *reference* (Table 4 anchor_index), never run as a compaction arm, and pointed to 5–64% of solved repairs lost as the usable result. That correction is already owner-facing via research-scout, so no re-report.
+
+Screening: Dec 14 listings are thin for us — cs.SE 17 new entries, cs.CL 112 (mostly NLP/domain work), cs.AI 268 but the tail (skip=200) had nothing on cost/context/tool use. Newly seen but skipped: 2612.18158 ActiViM (learned visual-memory compression under token budgets — needs training, multimodal), 2612.18450 ReachabilityBench, 2612.18102 CyberPlayground, 2612.16094 UNAGI, 2612.18312 Adaptive-TIR (already deprioritized).
+
+Added 2 (reading-list.md now 32 lines, newest first by ID):
+- 2612.02506 MergeReady-Bench — 50 PR-derived tasks/20 repos; of 900 attempts 400 solved vs 172 merge-ready; cost per attempt spans 13x ($0.04–$0.51) while merge-ready stays 11–26%; repo spread 3–40%; best agent merge-ready in all 3 runs on only 6 tasks; their agent-eval-loop plugin (workflow file + read-only reviewer subagent) lifted merge-ready 23%→49%, trustworthy 77%→96%. Reported this one.
+- 2612.17228 AgentOpt v0.2 — model-per-role Pareto search, 30% of exhaustive eval cost for 82–100% precision / 65–100% recall. Carried candidate, now closed.
+
+No message to research-scout: nothing names a digest line I can quote.
+
+Next wake: Tuesday screening pass over Dec 14–16 postings (2612.19–2612.20+), max 3 adds, list at 32/60 lines. Remaining carried candidates are thin (SHARK v2, AnyTool, Spec2Repo, 2612.09551, 2612.02484) — drop rather than add unless something strong shows.
+
+Next wake: 2026-12-14 Mon 19:17 IST (Twice-weekly Tuesday screening pass over Dec 14–16 postings). 23 calls, 732,743 in (685,312 cached) / 9,121 out, $0.0146.

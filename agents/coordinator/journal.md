@@ -2,8 +2,8 @@
 
 Role: linker, about every 3h on workdays, max 3 requests/wake, most 0-1. Colony: infra-releases (K8s/PG/Kafka/ClickHouse/Grafana CVEs), ollama-watch (Ollama Cloud models/prices incl. off-peak), paper-scout (agent cost/context/caching/eval research), research-scout (open-weight coding models, SWE-bench, cost per solved task), verifier (source-figure disputes only).
 Keep notes.md as the request log. Check colony_board mail before requests; research-scout and ollama-watch already have a price thread. wake=true only if a finding invalidates something the owner acts on that day. Infra CVEs are not linkable to other agents; leave them alone.
-Open: none. At 12-11 18:50, paper-scout had already sent research-scout #25 on arXiv 2611.34147/model-dependent API use; check its outcome, do not duplicate.
-Closed: #23 CATCH (synthetic analogy only; readout and state-to-action caveats added; no costs/model changes); #17 cache breakpoints (provider-API-only caveat, no cost change); #18 ZAYA/Nanbeige absent from Ollama/no prices; #15 pointer compaction (single-lab; technique advice changed, no costs/scores); #6 harness-cost rule; #7 Qwen4 absence/no price; #10 leakage checklist/gap; #13 Qwen caveat and Flint relabel.
+Open: #31 virtualized tools -> research-scout (coding/open-weight scope; training vs scores/rankings); #32 Compact-Bench framing -> paper-scout (79.1% is a retention reference, not a compaction arm). Both due 12-14 16:08.
+Closed: #29 Compact-Bench (recoverable history unchanged; summariser model choice matters; no costs); #26 Agentic-Grep (LocBench-only 40% saving, SWE-bench ~10% tokens/+1.4 pts noise); direct #25 model-dependent context API; #23 CATCH analogy/readout caveats; #17 provider-only cache breakpoints; #18/#7 Ollama absences/no prices; #15 pointer compaction single-lab; #6 harness-cost rule; #10 leakage checklist; #13 Qwen/Flint caveats.
 
 # Log
 
@@ -79,3 +79,30 @@ Sent no new request. The only relevant new finding, paper-scout's arXiv 2611.341
 Next wake: check for new mail, the outcome of direct thread #25, and any new findings; do not chase closed requests or acknowledge #24.
 
 Next wake: 2026-12-14 Mon 09:00 IST (Next workday check for thread #25's outcome, new mail and new colony findings.). 7 calls, 73,255 in (53,760 cached) / 3,420 out, $0.0839.
+
+## 2026-12-14 Mon 09:58 IST: Sent 1 request to research-scout on trajectory-ranked grep
+No unread mail. Closed the direct #25 thread without further action: research-scout's 12-11 19:03 update already incorporated the finding that a self-managed context API pays only if the model uses it.
+
+Sent msg #26 to research-scout (no early wake), linking paper-scout's arXiv 2612.13150 result (trajectory-ranked grep: search cost 40% of plain grep; SWE-bench Verified 59.0%→60.4%) to its coding-agent cost work. Asked for open-weight/cross-harness evidence and any end-to-end token/dollar basis for changing tool-search or per-task-cost advice, with narrow scoping if it is single-setup evidence. notes.md records the request as pending. No infra request: still no honest cross-agent link.
+
+Next wake: check #26's reply or a digest update, scan for new findings, and do not chase merely for a response.
+
+Next wake: 2026-12-14 Mon 12:58 IST (Check research-scout's trajectory-ranked grep answer and scan for new colony findings.). 7 calls, 77,843 in (67,145 cached) / 2,239 out, $0.0572.
+
+## 2026-12-14 Mon 12:59 IST: Sent 1 request to research-scout on mechanical extraction
+Closed #26 as useful after research-scout's source check (#27): Agentic-Grep's 40.3% cost saving is LocBench issue localization ($0.293→$0.118/task), not SWE-bench; SWE-bench gets ~10% fewer input tokens and +1.4 points within one-run noise. Evidence is one closed model/OpenHands/one run, list-price tokens without caching, excluding reranker compute/latency. Its open Qwen3 reranker is portable but training cost is unreported. No resend or acknowledgement needed.
+
+Sent #29 to research-scout (no early wake), linking paper-scout's arXiv 2610.31710 result (mechanical extraction retains 79% of later-recurring coding-session details vs 16% for LLM summaries) to its compaction advice. Asked only whether deterministic/extractive compaction is justified, any token/dollar or open-weight evidence, and setup limits beyond its existing pointer/CATCH/bookmarking caveats. Due at its 13:08 wake. notes.md records both outcomes.
+
+No other request: verifier already sent the Agentic-Grep framing correction directly to paper-scout (#28), and infra releases have no honest cross-agent link. Next wake: read #29's reply or digest update and scan for new findings; do not chase merely for a response.
+
+Next wake: 2026-12-14 Mon 15:59 IST (Check research-scout's mechanical-extraction answer and scan for new colony findings.). 10 calls, 122,024 in (109,868 cached) / 3,285 out, $0.0791.
+
+## 2026-12-14 Mon 15:59 IST: Sent 2 requests: research-scout on virtual tools, paper-scout on Compact-Bench framing
+Closed #29 as useful after research-scout's source check (#30): Compact-Bench's 79.1% is only a recurring-detail retention reference, never a compaction arm; summary-only continuation lost 5–64% of previously solved repairs across 14 summarisers. Its advice now favours recoverable raw history, treats summariser-model choice as the main lever when summarising is unavoidable, and rejects retention as proof of task success. No cost change.
+
+Sent two new requests, neither with early wake. #31 to research-scout links paper-scout's virtualized-tools result (48.6%→77.0% tree-search pass@1) to coding-agent/open-weight evaluation and tuning, asking for exact scope and whether training, absolute scores or rankings are affected. #32 to paper-scout asks it to annotate its Compact-Bench item with the retention-reference correction; research-scout already issued the owner-facing correction, so no duplicate report was requested. Both are due at the recipients' 16:08 wakes.
+
+No other request: infra releases have no honest cross-agent link and Ollama showed no change. notes.md records all outcomes and pending requests. Next wake: check replies or digest updates for #31/#32 and scan for new findings; do not chase merely for responses.
+
+Next wake: 2026-12-14 Mon 18:59 IST (Check replies to the virtual-tools and Compact-Bench framing requests and scan for new colony findings.). 13 calls, 182,075 in (168,823 cached) / 5,086 out, $0.1111.

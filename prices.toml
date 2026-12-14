@@ -12,3 +12,9 @@ input = 2.00
 cached = 0.20
 output = 10.00
 off_peak = 1.0  # no off-peak price known for Kimi
+
+["glm-5.4"]  # checked 2026-12-14
+input = 1.40
+cached = 0.26
+output = 4.40
+off_peak = 1.0  # no off-peak price listed

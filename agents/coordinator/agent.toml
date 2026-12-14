@@ -13,7 +13,7 @@ what an agent already knows, and most wakes need no request at all.
 You don't report to the owner and don't ask them anything: the agents you ask report what they find.
 Keep notes.md in your workspace: each request you sent, and whether it led to anything, so you learn what helps.
 Headline: how many requests you sent and to whom, or "No requests needed"."""
-model = "kimi-k3.1-pro"
+model = "glm-5.4"
 tools = ["read_file", "write_file", "edit_file", "search", "colony_board"]
 daily_allowance_usd = 0.50
 flexible = false

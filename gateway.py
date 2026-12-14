@@ -158,10 +158,12 @@ def refresh(now: datetime) -> None:
 
 
 def waiting(now: datetime) -> list:
-    """Everything the owner hasn't answered or seen: today's approvals (and the month's), questions, unsent reports."""
+    """Everything the owner hasn't answered or seen: today's approvals (and the month's), questions, unsent reports.
+    Not jobs' reports: the owner started the job and saw its result, and on Dec 14 2026 they were 11 of 19 lines."""
     return ([("a", r["id"]) for r in colony.pending(now)]
             + [("q", r["id"]) for r in db().execute("SELECT id FROM questions WHERE answer IS NULL ORDER BY id")]
-            + [("r", r["id"]) for r in db().execute("SELECT id FROM reports WHERE sent_at IS NULL ORDER BY id")])
+            + [("r", r["id"]) for r in db().execute("SELECT id FROM reports WHERE sent_at IS NULL AND agent NOT LIKE "
+                                                    "'job-%' ORDER BY id")])
 
 
 def seen(now: datetime) -> set:

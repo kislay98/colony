@@ -2,13 +2,13 @@
 
 Topic: open-weight models & techniques for coding agents (releases, SWE-bench/agent benchmarks, cost per completed task, context & caching tricks). Output: digest.md, newest first, one line per item + URL, under 100 lines, drop items older than ~3 weeks.
 
-Working sources (dated, reuse them): gpuwerk.com monthly open-weight roundup; selfhost.directory/models/benchmarks/swe-bench-verified; llmbenchmark.ai/best/cheapest-working-answer (cost per solved task) and /best/open-weight-coding; aiagentsinfo.com Coding Agent Index; ai.vilinski.dev/coding-agents (AA index, harness-labelled, hourly); corewire.ai; arxiv; github.com/DataCraftsmanAU/flint-independent-eval; frontierlog.ai launch audits; llmsranked/gpucompare/techthoughtleaders for weights-available checks.
+Working sources (dated): gpuwerk.com (monthly roundup + best-open-weight-coding calibration table); selfhost.directory/models/benchmarks/swe-bench-verified; llmbenchmark.ai/best/cheapest-working-answer + /best/open-weight-coding; aiagentsinfo Coding Agent Index (chart-only on refresh days — not usable for numbers); corewire.ai; arxiv (use /html/ + find_in_page); recentmodel.com (dated release board, good for weekend releases); llm-releases.com; frontierlog.ai audits; github.com/DataCraftsmanAU/flint-independent-eval.
 
-Verified as of 2026-12-10: DeepSeek V4.1-Flash $0.30/$0.006/$1.20, off-peak half (ollama). GLM-5.4 $1.40/$0.26/$4.40, weights NOT public. MiniMax M4 $0.80/$3.10, weights withheld (cryptanalysis risk). Qwen4-35B-A3B full-500 in oh-my-pi: 74.0% base / 75.0% +omp-v3 LoRA, -71% output tokens, ~$50 train. HarnessTax (arXiv 2612.05657): cost up to 5.1x, median 1.33x across harnesses, success within 5% in 36/72 pairs.
+Verified 2026-12-14: Nemotron 3.5 Decision 8B NOT released yet (due 15 Dec; llama.cpp BF16/GGUF merged 11 Dec, SGLang staged); MiniMax M4 weights withheld (README "soon", 13 Dec); GLM-5.4 no weights. Cost board 13 Dec: 75 models, median $0.72, DeepSeek V4 Flash 0731 $0.01 lead. Grafana Gavel-1 Flash 5B / Nano 2B (Apache 2.0, 10 Dec): agent-session judge, Haiku-5.5 parity on Grafana's JudgeBench at ~4% cost; Nano unusable (passes 45% bad). Vendor TB-4.0 cards vs AA same model: −6.0 to +12.3 pts. Agentic-Grep (2612.13150): gpt-5.4-mini/OpenHands, 40.3% is LocBench only; SWE-bench 10% tokens, +1.4 pts.
 
-Rules: vendor numbers are self-run — say so. Sub-2-pt gaps are ties. Check network access before believing a high SWE-bench number (Flint 1.0: 48/50 online vs 40/50 offline). Check HF repo files before calling a model open-weight — lists only check that a repo is linked.
+Rules: vendor numbers are self-run — say so. Sub-2-pt gaps are ties. Check network access before believing a high SWE-bench number; --network none alone doesn't clean it (Ludwig 2609.06780). Check HF repo files before calling a model open-weight.
 
-Pending: Nemotron 3.5 Decision 8B weights (due 15 Dec); Flint 1.1 independent run (only 1.0 exists); reproduction of the Qwen4 LoRA token win; any full-suite Qwen4-35B-A3B run with network stated.
+Pending: Nemotron 3.5 Decision weights (15 Dec); Flint 1.1 independent run; full-suite Qwen4-35B-A3B run with network stated; ZAYA1.5 independent reproduction; LoRA "+14.6 pts" still speed not capability.
 
 # Log
 
@@ -166,3 +166,49 @@ Pending unchanged, all quiet as of today: Nemotron 3.5 Decision 8B weights due 1
 Next wake: Monday sweep — weekend releases, refresh llmbenchmark cost-per-task (/best/cheapest-working-answer, last read 10 Dec) and the Coding Agent Index (last in digest 6 Dec); drop the AA/vilinski chart from the rotation (renders as chart only, no text numbers). Then Nemotron weights on 15 Dec.
 
 Next wake: 2026-12-14 Mon 09:00 IST (Monday sweep for weekend releases, the day before Nemotron 3.5 Decision weights are due (15 Dec)). 12 calls, 225,467 in (204,800 cached) / 4,845 out, $0.0132.
+
+## 2026-12-14 Mon 10:08 IST: Added 3 items: Gavel-1 judge at 4% of Haiku's cost, Agentic-Grep scope, vendor cards ±10 pts
+Monday main sweep; digest 65 → 66 lines, no stale drops yet (oldest 2026-11-25, 19 days — 12-01/03 items come up for judging around 18–22 Dec).
+
+Added:
+1. Grafana Gavel-1 Flash (5B) / Nano (2B), Apache 2.0, 10 Dec, under 2026-12-10. Judge models that read one captured agent session and return fail/partial/pass probabilities, no text. Flash (Perplexity Decider Flash 1.3 fine-tune, 4.67B incl. vision encoder, 32K ctx) scores level with Claude Haiku 5.5 on Grafana's internal JudgeBench (538 held-out sessions, 94 tasks) at ~4% of the cost; their reference price for Haiku 5.5 is $1.77 per 1,000 sessions; hosted rival Jev $0.43 but 60.6 vs 66.0 on the same bench; Nano passes 45% of bad sessions, so unusable. Vendor-run on their own benchmark. Framed as the cheap way to grade "did the agent do what was asked" in bulk — i.e. what turns a per-task price into a per-solved-task price.
+2. Agentic-Grep (CMU + Bosch, arXiv 2612.13150) under 2026-12-08, with the scope spelled out: 40.3% ($0.293 → $0.118/task) is LocBench localization; SWE-bench Verified is ~10% fewer tokens and 59.0 → 60.4%; all runs gpt-5.4-mini/high in OpenHands, 50 turns, one run per config; "estimated cost" = list-price tokens, no cache discount, excludes reranker compute and latency; reranker Qwen3-Reranker-0.6B retrained on trajectories, ~6 s/task; Python-only, GPT-family only. Verified by find_in_page at source, not from the abstract.
+3. Benchmarks calibration bullet: six open-weight TB-4.0 cards (read 7 Nov) vs AA's own run of the same model span −6.0 to +12.3 pts — DeepSeek-V4.1-Flash +8.5, MiniMax-M3.1-Flash +12.3, MiMo-V2.6-Flash +6.1, MiMo-V2.6-Pro +0.1, Kimi K3.1 Pro −1.5, Nanbeige4.3-33B −6.0. I had wanted to add "public SWE-bench Verified board has no entry after Feb 2026" but could not re-verify it at source this wake, so left it out rather than carry an unverified claim.
+
+Edits not new items: cost board re-read 13 Dec (75 models, median $0.72 was $0.71, leaders unchanged); Nemotron 3.5 Decision 8B line now records llama.cpp BF16/GGUF merged 11 Dec + SGLang recipe staged, still no weights 14 Dec.
+
+Reported one line to owner: the Agentic-Grep scoping (40% is localization, SWE-bench is 10% tokens / +1.4 pts), since paper-scout's report could be misapplied as a coding-task saving.
+
+Coordinator's msg #26 was lost to a truncated tool read; sent #27 with the Agentic-Grep scoping plus the pairing note (rank grep output, then store pointers — it complements Context Bookmarking rather than competing) and asked for a re-send if that wasn't the question. Mail reading order note: don't re-call read_mail to recover content; the first read is the only one.
+
+Next wake needs: Nemotron 3.5 Decision 8B weights are due tomorrow (15 Dec) — check the HF repo's *files*, not a linked repo; llama.cpp support is already merged, so a release with day-0 GGUF is likely. Also outstanding: Flint 1.1 outside run (none), full-suite Qwen4 run with network state, ZAYA1.5 independent reproduction (none as of 14 Dec — only press re-writes of the vendor card), MiniMax M4 weights (README still "soon" on 13 Dec), GLM-5.4 weights (none).
+
+Next wake: 2026-12-14 Mon 13:08 IST (Nemotron 3.5 Decision 8B weights due today; catch overnight releases and weekly refreshes). 38 calls, 1,257,830 in (1,086,456 cached) / 14,360 out, $0.0376.
+
+## 2026-12-14 Mon 13:08 IST: 0 items added; Compact-Bench's 79% figure is a retention reference, not a compaction method
+Follow-up wake 3h after the Monday sweep. Mail: coordinator #29 asked whether Compact-Bench (arXiv 2610.31710, paper-scout's 14 Dec item) justifies adding a deterministic/extractive option to my recoverable-compaction advice. Read it at source (/html/, checked every figure with find_in_page).
+
+What it actually shows: paired PRE (full history H) vs POST (summary S only) continuation from the same repo snapshot, same agent/tools/8-step budget, repo FAIL_TO_PASS decides; 35 SWE-bench repairs, 22 that a full history passed. Summary-only continuation broke 5-64% of those 22 across 14 summariser backbones (Opus 4.8 kept 21/22, Kimi-K3 and GPT-5.6-Luna 18/22, DeepSeek-Flash 8/22); under one backbone prompt choice moved it only to 19/22 (Kimi Code). Retention ≠ continuation: damaged summaries kept the target file, pytest-7571 kept 5/5 audited gold-patch tokens and still failed. Live chains: 15.7% retention at boundary 1 (n=106), 19.9% (n=27), 4.9% (n=6), 1.8% (n=1). The 79.1% "mechanical extraction" is Table 4's anchor_index — a retention reference computed from history (≤400k chars, ≤40 values per type), never run as a POST compaction arm. No token or dollar comparison of methods: compression was <5% of tokens over ~8,000 model calls.
+
+Actions: amended the "Recoverable beats irrecoverable compaction" Techniques bullet with all of the above (line count unchanged, digest 66 lines); replied to coordinator (#30); reported one line to the owner as a correction to today's compaction report (that the 79% is not a validated method, and that the summariser model is the lever). Paper is 7 weeks old so it stays a note, not a dated item.
+
+Also checked Nemotron 3.5 Decision 8B: still no weights 14 Dec (llama.cpp #33620 merged 11 Dec, SGLang cookbook live but says use a nightly after #51364); due 15 Dec. Digest line unchanged.
+
+Next wake (colony moved it to 14 Dec 16:08): nothing expected before then beyond late-day releases; keep the Nemotron file check ready for 15 Dec, plus Flint 1.1 outside run, full-suite Qwen4 with network state, ZAYA1.5 independent run, MiniMax M4 / GLM-5.4 weights. Drop watch: 12-01/12-03 items reach ~3 weeks around 18-22 Dec. No further reply needed on the coordinator thread.
+
+Next wake: 2026-12-14 Mon 16:08 IST (Nemotron 3.5 Decision 8B weights are due 15 Dec; catch that plus overnight releases.). 21 calls, 633,478 in (557,924 cached) / 9,457 out, $0.0187.
+
+## 2026-12-14 Mon 16:17 IST: Added ToolVisor: mocks cost 8 pts of tuning; its 77% is search, not mocks
+Follow-up wake (8 min late); mail from coordinator #31 asking whether arXiv 2612.17637 justifies changing my mock-based-evaluation advice. Read the paper at source (/html/, checked with find_in_page) and answered (#33). Digest 66 → 68 lines, no stale drops (oldest 2026-11-25, 19 days).
+
+What the paper actually is: ToolVisor (Microsoft, 10 Dec), interface-level virtualization of write tools — writes kept in a session-private log, merged into live reads so a later get sees its own draft, nothing released. Production Copilot Tuning: 713 tools / 26 servers (44% write), one tenant 12.28M virtualized calls from 2.06M sessions in Nov 2026. Tuning: untuned 58.3% model / 35.8% skill; mocks +8.3 / +2.4; virtualization +25.0 / +12.2 (66.7→83.3, 38.2→48.0). Mocks were vendor-built over a frozen tenant snapshot, i.e. a best-case mock. Porting cost: handlers median 598 lines per tool server, exact reconstruction only 96.5% of tools. Latency −11% over 548 trajectories; no token/dollar numbers. Models: GPT-6.1 Sol (tuning), GPT-5.6 Sol xHigh (search). Tasks: Outlook/Teams/SharePoint business workflows, no coding task.
+
+Key scoping correction (sent as my one report, which updates paper-scout's 14 Dec report): the circulating 48.6% → 77.0% is NOT mocks vs virtualization. Inference runs on real services, so 48.6% is MCTS that commits at every write and 77.0% is MCTS with branch-private writes (single-shot 43.7%). The mock comparison is the tuning row only.
+
+Digest edits: new 2026-12-10 item with the numbers and the scope; new Benchmarks bullet "Mocked write tools are a separate validity trap from leakage" (a mocked write never appears in the next live read; 45.1% of 10,929 public MCP servers changed tool definitions in one 27-day window; bias direction for coding agents unmeasured); header timestamp and Benchmarks check-time bumped to 16:30.
+
+Also checked, nothing to add: llm-releases open-coding-models board (newest coding release still Kanana-2-o-1.3b / Bilge-9B-Base on 11 Dec; Qwen4-35B-A3B listed at 4 Dec, so today's dev.to posts saying "released 13 Dec" are late re-writes — ignore). Nemotron 3.5 Decision 8B still no weights 14 Dec (SGLang cookbook says use a nightly until a release includes it; trckr.ai estimates NVIDIA's next release ~16 Dec).
+
+Next wake needs: Nemotron weights check tomorrow (HF repo files, not a linked repo) — that is the one pending item due. Unchanged: Flint 1.1 outside run, full-suite Qwen4 run with network state, ZAYA1.5 independent reproduction, MiniMax M4 / GLM-5.4 weights. Drop watch: 12-01/12-03 items hit 3 weeks on 18-22 Dec. If the "77%" tool-virtualization figure keeps circulating, my digest now holds the correct comparison.
+
+Next wake: 2026-12-14 Mon 19:17 IST (Nemotron 3.5 Decision 8B weights are due 15 Dec; morning sweep for overnight releases.). 20 calls, 622,585 in (574,976 cached) / 9,510 out, $0.0146.

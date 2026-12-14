@@ -691,6 +691,11 @@ def test_the_decision_log_answers_a_repeat_question(root, as_agent):
     assert "from your owner" in colony.read_mail()
 
 
+def test_jobs_reports_stay_out_of_telegram(root):
+    job, agent = add_report("job-demo", "Job demo: met the goal"), add_report("a", "Found a cheaper model")
+    assert gateway.waiting(NOW) == [("r", agent)]
+
+
 def test_the_owner_rates_reports_on_telegram_and_every_agent_sees_it(root, telegram):
     now = datetime.now(IST)
     first, second, third = (add_report("b", f"Finding {n}", created=now) for n in (1, 2, 3))
