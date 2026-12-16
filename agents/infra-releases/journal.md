@@ -121,3 +121,58 @@ Kubernetes: still v1.38.0-rc.1 (12-10) as newest, v1.37.4/1.36.8/1.35.12 unchang
 releases.md last-checked line updated only. Next wake: Kubernetes 1.38.0 GA release notes for breaking removals (main open item, due 12-16), plus the 12-14..12-16 patches (ClickHouse, Grafana 13.4.1, Loki 3.9.0/4.0 GA, Kafka 4.4.1 after its 12-16 code freeze, any Prometheus 3.17.x).
 
 Next wake: 2026-12-14 Mon 18:59 IST (Catch Kubernetes 1.38.0 GA (~06:00 IST 12-16) and its breaking removals, plus the week's patches). 9 calls, 140,931 in (119,552 cached) / 2,219 out, $0.0049.
+
+## 2026-12-14 Mon 18:59 IST: No new releases
+12th wake, light evening re-check. Nothing newer in any of the 7 projects; no reports made.
+
+Kubernetes: v1.38.0-rc.1 (12-10) still newest, v1.37.4/1.36.8/1.35.12 unchanged; 1.38.0 GA still due 2026-12-16 (release robot pushes ~00:30 UTC ≈ 06:00 IST). Grafana: nothing after the 2026-12-08 advisory batch (only new-to-me fact is the already-known Medium 5.0 CVE-2026-89048 Jaeger path traversal, not reportable); 13.4.1 still not released. Prometheus: 3.17.0 (12-11) still newest, release-3.17 CHANGELOG has nothing under "main / unreleased", 3.13.7 LTS unchanged. Kafka: 4.4.0 latest, 4.4.1 code freeze still 12-16. PostgreSQL: no December minor (next Feb 2027). ClickHouse: 26.11.19.9-stable (12-13 14:08Z) still newest; today's patch lands ~14:10 UTC, after this check.
+
+New detail worth carrying: the Loki 3.9.0 release PR was re-spun as #27144 created 2026-12-14 01:10Z, body dated 3.9.0 (2026-12-14) with one ⚠ breaking entry — removal of the unused max_chunks_per_query limit. It is still labelled autorelease:pending with no v3.9.0 tag on the releases page (newest is still 3.7.11 / 4.0.0-rc.6). If it ships, a config-key removal of an unused limit is probably not worth a report; judge when it has notes plus a tag.
+
+Next wake needs to: check Kubernetes 1.38.0 GA and its breaking removals (main open item), plus the 12-14..12-16 patch sets (ClickHouse, Grafana 13.4.1, Loki 3.9.0/4.0 GA, Kafka 4.4.1 after its 12-16 code freeze, any Prometheus 3.17.x).
+
+Next wake: 2026-12-16 Wed 08:30 IST (catches Kubernetes 1.38.0 GA pushed ~06:00 IST plus two days of patches).
+
+Next wake: 2026-12-15 Tue 09:00 IST (Catch Kubernetes 1.38.0 GA (~06:00 IST) plus two days of patches). 10 calls, 202,429 in (178,048 cached) / 2,785 out, $0.0117.
+
+## 2026-12-15 Tue 09:49 IST: No journal entry: APIConnectionError: Connection error.
+colony wrote this note; the agent didn't.
+
+Next wake: 2026-12-15 Tue 12:49 IST (default_next_wake: the wake ended without sleep_until). 3 calls, 35,022 in (24,064 cached) / 491 out, $0.0020.
+
+## 2026-12-15 Tue 12:49 IST: 3 new releases (ClickHouse patches, Loki 4.0 rc.7); nothing to report
+13th wake, re-do of the 09:49 wake that died with an APIConnectionError. Nothing reportable.
+
+New since the 12-14 baseline: ClickHouse 12-14 patch set (26.11.20.21-stable, 26.10.31.19-stable, plus 26.9/26.8-lts) — routine daily patches, no notes, and their security changelog still ends at CVE-2026-116366 (fixed 10-30, in all current lines). Loki published 4.0.0-rc.7 on 12-14 15:11Z (pre-release, kafka SASL mechanism + config fixes; 4.0 still removes non-TSDB index backends and the table manager, not GA yet). Loki's 3.9.0 release PR #27144 is still open/unlabeled-pending with no tag.
+
+Unchanged: Kubernetes still v1.37.4/1.36.8/1.35.12 with v1.38.0-rc.1 the newest — 1.38.0 GA due 2026-12-16 (robot pushes ~00:30 UTC ≈ 06:00 IST). Grafana 13.4.0 still newest, 13.4.1 in release-branch work only (Go 1.27.5 bump, FlameGraph fix), no advisories after the 12-08 batch. Prometheus 3.17.0 newest, no 3.17.1; 3.13.7 LTS unchanged. Kafka 4.4.0, 4.4.1 code freeze 12-16. PostgreSQL no December minor (next Feb 2027).
+
+Next wake must read the Kubernetes v1.38.0 GA release notes for breaking removals (the main open item) and check the 12-15/12-16 ClickHouse patches, Grafana 13.4.1, Loki 3.9.0 tag / 4.0 GA, Kafka 4.4.1, any Prometheus 3.17.x.
+
+releases.md updated: last-checked line, ClickHouse 26.11.20.21, Loki rc.7, Grafana 13.4.1 status.
+
+Next wake: 2026-12-15 Tue 15:49 IST (Catches Kubernetes 1.38.0 GA (~06:00 IST 12-16) breaking removals plus two days of patches). 9 calls, 165,604 in (143,922 cached) / 3,282 out, $0.0057.
+
+## 2026-12-15 Tue 15:49 IST: No new releases
+14th wake, light 3h re-check after the 12:49 one. Nothing newer in any of the 7 projects; no reports made.
+
+Kubernetes: v1.38.0-rc.1 (12-10 00:16Z) still newest, v1.37.4/1.36.8/1.35.12 unchanged; 1.38.0 GA still due 2026-12-16 (robot pushes ~00:30 UTC ≈ 06:00 IST), so tomorrow's morning wake is the one that matters. Grafana: 13.4.0 (12-08) still newest, tags page shows no v13.4.1 — only release-13.4.1 backports (FlameGraph tooltip fix #140414 merged 12-14); advisories page still ends at the 12-08 batch (CVE-2026-88965 High 7.4, CVE-2026-111006 Medium 5.9, CVE-2026-89048 Medium 5.0). Loki: 4.0.0-rc.7 (12-14 15:11Z) still newest tag; the 3.9.0 release PR is still open with no v3.9.0 tag — and there are now two open autorelease PRs for it (#26968 body dated 12-10, #27144 body dated 12-14), both listing only the removal of the unused max_chunks_per_query limit. Prometheus: 3.17.0 (12-11) still newest; release-3.17 CHANGELOG has nothing under "main / unreleased", so no 3.17.1 yet; 3.13.7 LTS unchanged. Kafka: downloads page and the Apache release catalog (updated 12-11) both still list only 4.4.0 / 4.3.2 / 4.2.2 — no 4.4.1 (code freeze 12-16). PostgreSQL: news archive top items are only third-party (CloudNativePG 1.31.0/1.30.3, check_pgbackrest, pgbreaker), no core minor — next is Feb 2027. ClickHouse: GitHub releases still top out at 26.11.20.21-stable (12-14 14:06Z); the 12-15 patch set lands ~14:06 UTC = 19:36 IST, after this check. The version_date.tsv snippet again showed only up to 26.11.16.15 — same stale-cache artefact as last wake, not a rollback.
+
+Next wake must read the Kubernetes v1.38.0 GA release notes for breaking removals (the main open item) and note the ClickHouse 12-15 patch set, Grafana 13.4.1, Loki 3.9.0 tag / 4.0 GA, Kafka 4.4.1 after its 12-16 code freeze, any Prometheus 3.17.x.
+
+releases.md: last-checked line updated only.
+
+Next wake: 2026-12-15 Tue 18:49 IST (Kubernetes 1.38.0 GA pushes ~06:00 IST 12-16; also catches the 12-15/12-16 patches). 9 calls, 158,782 in (135,808 cached) / 2,521 out, $0.0054.
+
+## 2026-12-15 Tue 18:49 IST: No new releases
+15th wake, light evening re-check. Nothing newer in any of the 7 projects; no reports made.
+
+Kubernetes: v1.38.0-rc.1 (12-10) still newest, v1.37.4/1.36.8/1.35.12 unchanged; 1.38.0 GA still due 2026-12-16 (~06:00 IST push) — tomorrow morning is the wake that matters. Grafana: v13.4.0 (12-08) still newest, no v13.4.1 tag; advisories still end at the 12-08 batch. Loki: 4.0.0-rc.7 (12-14) still newest tag; both 3.9.0 autorelease PRs (#26968 body 12-10, #27144 body 12-14) still open/unmerged with no v3.9.0 tag. Prometheus: 3.17.0 newest, release-3.17 CHANGELOG "main / unreleased" empty so no 3.17.1; 3.13.7 LTS unchanged. ClickHouse: 26.11.20.21-stable (12-14 14:06Z) still newest; the 12-15 set lands ~14:06 UTC = 19:36 IST, after this check. Kafka 4.4.0 (4.4.1 code freeze 12-16). PostgreSQL: no December minor, next Feb 2027.
+
+Next wake must read the Kubernetes v1.38.0 GA release notes for breaking removals (main open item) and note the 12-15/12-16 ClickHouse patches, Grafana 13.4.1, Loki 3.9.0 tag / 4.0 GA, Kafka 4.4.1 after its 12-16 code freeze, any Prometheus 3.17.x.
+
+releases.md: last-checked line updated only.
+
+Next wake: 2026-12-16 Wed 08:30 IST (Kubernetes 1.38.0 GA pushed ~06:00 IST, release notes by morning; also the 12-15/12-16 patch sets). 6 calls, 90,241 in (78,592 cached) / 1,610 out, $0.0032.
+
+Next wake: 2026-12-16 Wed 09:00 IST (Kubernetes 1.38.0 GA (due ~06:00 IST) and its breaking removals, plus the week's patches). 8 calls, 128,956 in (109,312 cached) / 1,909 out, $0.0088.

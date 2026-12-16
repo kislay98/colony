@@ -143,7 +143,7 @@ def test_a_full_shift(root):
 
     first = sent[0]
     assert first["tools"] == ["read_file", "search", "write_file", "run_bash", "write_journal", "sleep_until",
-                              "list_agents", "send_message", "read_mail", "report", "ask_human"]
+                              "list_agents", "send_message", "read_mail", "report", "ask_human", "my_history"]
     assert first["messages"][1]["content"].startswith("Your purpose, set by your owner (you can't change it):\nTest agent.")
     assert "this is your first wake" in first["messages"][0]["content"]
 
@@ -863,9 +863,10 @@ def test_the_dashboard_needs_its_token_and_a_local_host(page):
 
 def test_the_state_shows_agents_spend_what_waits_and_messages(page, as_agent):
     now = datetime.now(IST)
-    run = add_run("a", next_wake=now + timedelta(days=1), started=now - timedelta(minutes=30))
+    started = max(now - timedelta(minutes=30), now.replace(hour=0, minute=0, second=0, microsecond=0))  # still today
+    run = add_run("a", next_wake=now + timedelta(days=1), started=started)
     colony.db().execute("UPDATE runs SET cost_usd = 0.02, calls = 4, headline = 'Did the thing', "
-                        "ended_at = ? WHERE id = ?", (colony.iso(now - timedelta(minutes=25)), run))
+                        "ended_at = ? WHERE id = ?", (colony.iso(started + timedelta(minutes=5)), run))
     colony.ask("a", colony.periods(now)[0], 0.5, "a: Approve $0.50 more for today?")
     as_agent("b")
     colony.ask_human("Track Qwen too?", "Yes | No")
@@ -1022,6 +1023,37 @@ def test_a_long_board_cuts_old_history_not_the_newest_mail(root, as_agent, monke
     assert len(board) <= 1500 and board.endswith("b → a: Question 24 (unread)")  # the newest mail, whole
     assert "Question 0 " not in board and "## b\n" in board and "older lines cut to fit)" in board
     assert "Finding 4" in board and "Finding 0" not in board
+
+
+def test_my_history_searches_an_agents_own_past(root, as_agent):
+    now = colony.iso(datetime.now(IST))
+    as_agent("a")
+    colony.send_message("b", "Unread by b", "cache note b hasn't read")
+    read = number(colony.send_message("b", "Read by b", "the cache answer"))
+    colony.db().execute("UPDATE messages SET read_at = ? WHERE id = ?", (now, read))
+    colony.db().execute("INSERT INTO messages (sender, recipient, thread_id, hop, subject, body, created_at) "
+                        "VALUES ('a', 'c', 99, 0, 'Not yours', 'cache gossip', ?)", (now,))
+    as_agent("b")
+    colony.send_message("a", "Cache breakpoints", "Moving the cache breakpoint made it 3.4x cheaper")
+    colony.report("Cache placement cut costs 3.4x")
+    colony.db().execute("UPDATE reports SET rating = -1, verdict = 'ok', verdict_note = 'matches'")
+    colony.save_journal(str(root / "agents/b/journal.md"), "notes",
+                        ["## 2026-12-01 Tue 09:30 IST: Found the cache paper\nRead about the breakpoint study."]
+                        + [f"## 2026-12-0{n} Wed 09:30 IST: Quiet\nx" for n in range(2, 9)])
+
+    found = colony.my_history("CACHE")
+    assert found.startswith("[4 found, newest first.")  # its sent mail, read mail, report and journal
+    assert "Unread by b" not in found and "Not yours" not in found  # unread mail waits for read_mail; others' mail
+    assert f"mail #{read} a → b" in found and "journal 2026-12-01 Tue 09:30 IST: Found the cache paper" in found
+    assert found.index("report #r1") < found.index("journal ")  # newest first
+    assert colony.my_history("placement").endswith("(owner: not useful) (verifier: ok: matches): Cache placement cut costs 3.4x")
+    assert colony.my_history("cache breakpoint study").startswith("[1 found")  # every word must appear
+    colony.send_message("a", "Long", "x" * 2000 + " needle " + "y" * 2000)
+    long = colony.my_history("needle")
+    assert "…" + "x" * 50 in long and " needle " in long and len(long) < 1000  # a passage around the match
+    assert colony.my_history("nothing like this").startswith("[0 found")
+    with pytest.raises(ValueError):
+        colony.my_history("  ")
 
 
 def test_an_agent_is_told_when_three_calls_are_left_in_its_wake(root):

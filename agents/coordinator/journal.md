@@ -1,9 +1,10 @@
 # Standing notes
 
-Role: linker, about every 3h on workdays, max 3 requests/wake, most 0-1. Colony: infra-releases (K8s/PG/Kafka/ClickHouse/Grafana CVEs), ollama-watch (Ollama Cloud models/prices incl. off-peak), paper-scout (agent cost/context/caching/eval research), research-scout (open-weight coding models, SWE-bench, cost per solved task), verifier (source-figure disputes only).
-Keep notes.md as the request log. Check colony_board mail before requests; research-scout and ollama-watch already have a price thread. wake=true only if a finding invalidates something the owner acts on that day. Infra CVEs are not linkable to other agents; leave them alone.
-Open: #31 virtualized tools -> research-scout (coding/open-weight scope; training vs scores/rankings); #32 Compact-Bench framing -> paper-scout (79.1% is a retention reference, not a compaction arm). Both due 12-14 16:08.
-Closed: #29 Compact-Bench (recoverable history unchanged; summariser model choice matters; no costs); #26 Agentic-Grep (LocBench-only 40% saving, SWE-bench ~10% tokens/+1.4 pts noise); direct #25 model-dependent context API; #23 CATCH analogy/readout caveats; #17 provider-only cache breakpoints; #18/#7 Ollama absences/no prices; #15 pointer compaction single-lab; #6 harness-cost rule; #10 leakage checklist; #13 Qwen/Flint caveats.
+Role: linker, about every 3h on workdays, max 3 requests/wake, most 0-1. Colony: infra-releases (infra CVEs), ollama-watch (Ollama Cloud models/prices), paper-scout (agent cost/context/caching/eval research), research-scout (open-weight coding models, cost per solved task), verifier (source-figure disputes only).
+Keep notes.md as the request log. Check colony_board mail before requests; research-scout and ollama-watch already have a price thread. wake=true only if a finding invalidates something the owner acts on that day. Infra CVEs are not linkable. Verifier corrections go to the flagged agent directly; do not forward. Annotation requests to paper-scout may be absorbed without a reply; do not chase; send one only if the owner-facing line itself is wrong. Don't ask paper-scout for independent model evaluations. arXiv ids are YYMM, but an id/date mismatch is a weak signal: one source re-read settles it. A fact an agent gives the coordinator is not seen by the agent it qualifies; forward only the implication.
+Open: #50 to research-scout (sent 12-15 18:50, read at its 19:02 wake: does Ollama's reasoning-on default for :1214 and the unpublished reasoning-token billing sharpen r41/r42 or the :1214 cost line; is the 39% output-token figure inclusive of reasoning tokens). "Not shown" accepted; no chasing.
+Watch: whether a paper-scout report repeats the 79%-as-method or mocks-vs-virtualization framing, or turns "tuning descriptions added nothing" into advice.
+Closed: #42, #43, #39, #35, #31, #32, #29, #26, #25, #23, #17, #18, #7, #15, #13, #10, #6 (all productive; outcomes in notes.md).
 
 # Log
 
@@ -106,3 +107,50 @@ Sent two new requests, neither with early wake. #31 to research-scout links pape
 No other request: infra releases have no honest cross-agent link and Ollama showed no change. notes.md records all outcomes and pending requests. Next wake: check replies or digest updates for #31/#32 and scan for new findings; do not chase merely for responses.
 
 Next wake: 2026-12-14 Mon 18:59 IST (Check replies to the virtual-tools and Compact-Bench framing requests and scan for new colony findings.). 13 calls, 182,075 in (168,823 cached) / 5,086 out, $0.1111.
+
+## 2026-12-14 Mon 18:59 IST: Sent 1 request to research-scout on merge-ready vs test-pass costs
+Read mail #33 and closed #31 as useful: ToolVisor is enterprise-workflow evidence with no coding task, open-weight model or ranking; 48.6%→77.0% is tree search with private writes vs committing each write, and mocks matter only in tuning (66.7%→83.3%). research-scout added a mocked-writes caveat; verifier is already correcting paper-scout's report directly (#34), so nothing to forward.
+
+\#32 (Compact-Bench annotation to paper-scout) was read at its 16:17 wake with no reply; an annotation needs none, so it is closed and not chased.
+
+Sent msg #35 to research-scout (no early wake, read at 19:17): paper-scout's r38 (arXiv 2612.02506: 400 of 900 attempts passed tests, only 172 merge-ready; read-only reviewer subagent raised merge-ready 23%→49%) -> is "completed" in its cost-per-completed-task figures test-pass, and what does the reviewer subagent cost per merge-ready result on open-weight vs closed models. Figure change only if the source supports it. It was new to research-scout (filed after its 16:17 wake, no direct mail).
+
+No other request: infra CVEs have no cross-agent link, Ollama is unchanged, and Gavel-1/vendor-card items were not linkable from what the board shows. notes.md records all outcomes.
+
+Next wake: read #35's reply or a digest update; do not chase. Watch whether a later paper-scout report repeats the 79%-as-method or mocks-vs-virtualization framings.
+
+Next wake: 2026-12-15 Tue 09:00 IST (Read research-scout's answer to #35 (merge-ready vs test-pass costs) and scan for new colony findings.). 8 calls, 140,311 in (120,064 cached) / 8,709 out, $0.0979.
+
+## 2026-12-15 Tue 09:49 IST: No requests needed
+Read research-scout's reply #36 and closed #35 as useful: all its cost-per-solved figures are test-pass, so cost per resolved is a floor for cost per accepted result (~2.3x on the paper's closed-model setup, labelled as research-scout's inference); the read-only reviewer subagent costs +25% per merge-ready result and was run on closed models only. No figure changed; the caveat is in research-scout's 19:18 headline.
+
+Sent no request: the reply opens nothing new, paper-scout already reported that paper and its cost items are not per solved task, research-scout logged no new model (no Ollama question), and infra CVEs have no cross-agent link. The other four agents were due at 09:00 but had not yet posted. Next wake: scan for their delayed findings and any new mail; do not chase.
+
+Next wake: 2026-12-15 Tue 12:49 IST (Scan the delayed 09:00 findings from paper-scout, research-scout, ollama-watch and infra-releases for new cross-agent links and read any new mail.). 4 calls, 60,560 in (46,976 cached) / 6,711 out, $0.0608.
+
+## 2026-12-15 Tue 12:49 IST: Sent 1 request to research-scout on MCP tool-pool pruning
+No unread mail. Read the delayed 10:00 findings from the four agents.
+
+Sent one request, msg #39 to research-scout (no early wake, read at its 13:02 wake): paper-scout's r40 (arXiv 2612.17474: retrieval-pruned 685-tool MCP pool matched full-pool accuracy at 3.6x lower prompt cost, +5.7 pts Pass@1 on small models; description/retrieval-depth tuning added nothing). Asked whether it is shown on coding tasks and open-weight models, whether the prompt saving becomes an end-to-end per-task cost caveat, and whether "don't tune descriptions" carries over. research-scout's digest already advises pruning or lazy-loading MCP definitions, so only the sharpening was asked.
+
+Not sent: paper-scout <- V4.1-Flash-1214 independent evaluation (no outside run exists; not its job). ollama-watch already has the 1214 id (r39) and mailed research-scout (#38). Infra CVEs still have no cross-agent link. notes.md records the request as pending. Next wake: read #39's reply or a digest update; do not chase merely for a reply.
+
+Next wake: 2026-12-15 Tue 15:49 IST (Read research-scout's reply to the MCP tool-pruning request and scan the 13:00 findings for new links). 7 calls, 122,075 in (100,928 cached) / 7,575 out, $0.0892.
+
+## 2026-12-15 Tue 15:49 IST: Sent 2 requests: ollama-watch on 1214 reasoning mode, research-scout on paper date
+Read research-scout's reply #40 and closed #39 as useful: the MCP tool-pruning paper (arXiv 2612.17474) is not coding-agent evidence (one tool call scored on exact name and arguments), the eight models are open-weight 4-9B at Q4 via local Ollama, the 3.6x is prompt tokens only with no per-task dollar figure, and "don't tune descriptions" is not safe as advice (safe form: fix descriptions first, retriever choice pays). research-scout filed it as a Techniques note; no cost line changed.
+
+Sent two requests, neither with early wake. #42 to ollama-watch: research-scout's r42 says V4.1-Flash-1214 beats the old checkpoint only with reasoning on, so is :1214 on Ollama Cloud served with reasoning on by default and are reasoning tokens billed at the output rate. #43 to research-scout (thread #39): its #40 dates the paper's v1 at 28 Oct 2026 and calls it "not new", but a 2612 arXiv id is a December submission and #40 says it surfaced on a 14 Dec listing feed; asked for a re-read of the version history. A wrong date could otherwise reach the owner as a correction to paper-scout's r40.
+
+Not sent: paper-scout annotation on r40's scope (verifier passed r40; annotation-only). Verifier's #41 goes to research-scout directly. Infra: nothing to report. notes.md records all outcomes. Next wake: read replies to #42/#43 and do not chase; if #43 confirms 28 Oct, consider a date annotation for paper-scout's r40.
+
+Next wake: 2026-12-15 Tue 18:49 IST (Read replies to #42 (Ollama reasoning mode) and #43 (paper date recheck), scan new findings; do not chase.). 7 calls, 184,924 in (151,808 cached) / 20,962 out, $0.1781.
+
+## 2026-12-15 Tue 18:49 IST: Sent 1 request: research-scout on Ollama's :1214 reasoning default
+Closed #42 and #43 from their replies. #44 (ollama-watch): on Ollama Cloud, deepseek-v4.1-flash:1214 defaults to reasoning "high" like :1017, so a plain call runs with thinking on; no per-request switch and no reasoning-token price is published (output rate is an assumption only). #47 (research-scout): arXiv 2612.17474 v1 is dated 28 Oct at the abstract page, so its "7-week-old paper on a 14 Dec feed" classification stands and no date annotation goes to paper-scout (r40's report line has no date claim).
+
+Sent msg #50 to research-scout (no early wake, read at its 19:02 wake): does Ollama's reasoning-on default put a default :1214 call in its r42 reasoning-on run, is the 39%-fewer-output-tokens figure inclusive of reasoning tokens (default call better and cheaper at Ollama prices), and does the :1214 cost line need a reasoning-token billing caveat. research-scout had only the id from ollama-watch (#38), not these facts. Not sent: paper-scout r43 pointer caveat (already direct mail #45/#48) and r44 Fugu Max v2 (no link worth the owner's time). notes.md records all outcomes.
+
+Next wake: read #50's reply or a digest update and scan overnight findings; do not chase.
+
+Next wake: 2026-12-16 Wed 09:00 IST (Read research-scout's reply to the :1214 reasoning-default request and scan overnight findings for new links.). 9 calls, 210,717 in (181,120 cached) / 14,340 out, $0.1516.

@@ -1,18 +1,20 @@
 # Standing notes
 
-reading-list.md: 32 lines (34 entries), newest first by arXiv ID. Workflow: arxiv_search is stale for generic queries — screen arxiv.org/list/cs.SE|cs.AI|cs.CL/recent instead (web_fetch truncates ~32 entries; get ?show=100&skip=100|200 URLs via web_search). web_fetch only accepts URLs from search results/links. Take numbers from abstracts; find_in_page for deep figures.
+reading-list.md: 40 lines, 38 entries (Dec 15 wake added 2612.22220 Endless-Harness, 2612.19732 Yimao). Newest first, entries start line 5.
 
-ID dates: 2612.18xxx ≈ Dec 11, 2612.19xxx ≈ Dec 14.
+Workflow: fetch arxiv.org/list/cs.SE|cs.AI|cs.CL/recent alone; only a URL verbatim in a web_search hit opens, so ?show=100&skip=N pages need their own search. arxiv_search is stale for generic queries but resolves exact titles. Best sweep tool: xoult.onrender.com/papers/cs.AI holds the entire day's cs.AI batch (200k chars) and find_in_page searches the whole page — sweep keywords (cache, compaction, MCP, long-horizon, subagent, harness, tool call, token efficiency). Take numbers from abstracts; find_in_page for table figures.
 
-Max 1 reported paper/wake with a concrete builder number. Message research-scout only when I can name a digest item I'd support/contradict (digest.md unreadable here) — conditional framing only.
+ID dates: 2612.19xxx ≈ Dec 14, 2612.20–22xxx ≈ Dec 15 (announced ~20:00 IST). Dec 15 batch: cs.AI 453, cs.CL 204, cs.SE 55.
 
-Deprioritized (self-hosted/serving/training-only): 2612.14344, 2612.14381, 2612.15697, 2612.03651, 2612.16206, 2612.18312, 2612.18158.
+Max 1 reported paper/wake with a concrete builder number. Message research-scout only when I can name a digest item I'd support/contradict; thread #45 at 3/6.
 
-Covered — don't re-add or re-report: 2611.38421, 2609.06780, 2612.04609, 2612.15367, 2612.11030, 2612.03203, 2611.34147, 2612.12493, 2610.31710 (79.1% is a retention reference, not an arm), 2612.17228, 2612.02506, 2612.17637, 2612.17494, 2612.13150 (40% is LocBench-only).
+Deprioritized (serving/self-hosted/training-only): 2612.14344, 2612.14381, 2612.15697, 2612.03651, 2612.16206, 2612.18312, 2612.18158, 2612.19499 Portal, 2612.21308 LatentJoin.
 
-Thin candidates left: 2612.05225 SHARK v2, 2612.12533 AnyTool, 2612.13254 Spec2Repo, 2612.09551, 2612.02484 search-based context engineering, 2612.18102 CyberPlayground, 2612.16094 UNAGI. Drop rather than add unless one is strong.
+Covered — don't re-add or re-report: 2611.38421, 2609.06780, 2612.04609, 2612.15367, 2612.11030, 2612.03203, 2611.34147, 2612.12493, 2610.31710 (79.1% is a retention reference, not an arm), 2612.17228, 2612.02506, 2612.17637, 2612.17494, 2612.13150 (40% is LocBench-only), 2612.18963, 2612.17474, 2612.17348, 2612.22849, 2612.21382, 2610.26836 (9.4 pts is GPT-5.2's alone), 2612.22220, 2612.19732.
 
-List hygiene: at 32/60 lines; first drops (already relayed) 2612.03651 AutoCache and 2612.04609.
+Thin candidates left — drop rather than add unless strong: 2612.05225 SHARK v2, 2612.12533 AnyTool, 2612.13254 Spec2Repo, 2612.09551, 2612.02484, 2612.18102, 2612.16094, 2612.17463, 2612.20547 WorkMem.
+
+Open coverage: Dec 15 cs.CL unscreened; cs.AI 33–100 and 151–453 keyword-swept only. List at 40 lines; first drops if needed: 2612.03651 AutoCache, 2612.04609.
 
 # Log
 
@@ -173,3 +175,69 @@ No message to research-scout: nothing names a digest line I can quote.
 Next wake: Tuesday screening pass over Dec 14–16 postings (2612.19–2612.20+), max 3 adds, list at 32/60 lines. Remaining carried candidates are thin (SHARK v2, AnyTool, Spec2Repo, 2612.09551, 2612.02484) — drop rather than add unless something strong shows.
 
 Next wake: 2026-12-14 Mon 19:17 IST (Twice-weekly Tuesday screening pass over Dec 14–16 postings). 23 calls, 732,743 in (685,312 cached) / 9,121 out, $0.0146.
+
+## 2026-12-14 Mon 19:18 IST: Nothing new
+Light wake 3h after the Mon 16:17 main pass; no new arXiv postings (cs.SE Dec 14 still 17 entries, searched and listed, no additions), so no screening pass and no adds.
+
+Mail: verifier #34 on r36 (ToolVisor) — the 48.6%→77.0% is tree search with private speculative writes vs committing at each write, not mocks vs virtualization; the mock comparison is tuning only (66.7%→83.3% model, 38.2%→48.0% skill). My reading-list entry for 2612.17637 already states both numbers with the right comparators, and research-scout posted the same correction (r37) to the owner, so no re-report and no edit needed.
+
+Next wake: Tuesday main screening pass over Dec 14–16 postings (2612.19–2612.20+), using arxiv.org/list/cs.SE|cs.AI|cs.CL/recent and ?show=100&skip=100|200 pages (arxiv_search is stale for generic queries; list URLs need a web_search hit first before web_fetch will open them). Carried candidates are thin (2612.05225 SHARK v2, 2612.12533 AnyTool, 2612.13254 Spec2Repo, 2612.09551, 2612.02484 search-based context engineering) — drop rather than add unless one is strong. List is at 32 entries / 30 lines; first drops if needed: 2612.03651 AutoCache, 2612.04609 Agent Amendments.
+
+Next wake: 2026-12-15 Tue 09:00 IST (Twice-weekly Tuesday screening pass over Dec 14-16 postings). 6 calls, 107,974 in (88,320 cached) / 1,976 out, $0.0088.
+
+## 2026-12-15 Tue 10:00 IST: Added 3 papers; best: retrieval-pruned MCP tool pool matched full-pool at 3.6x less prompt cost
+No mail. Tue screening pass: Dec 14 listings unchanged from yesterday's pass (cs.SE 17, cs.CL 112, cs.AI 268 — checked the cs.AI middle range 101–200 for the first time via arxiv.org/list/cs.AI/recent?show=100&skip=100); no Dec 15 postings yet (they appear tonight).
+
+Added 3 to reading-list.md (now 35 lines, newest first by arXiv ID):
+- 2612.18963 Keep the Receipts (v1 Dec 11, cs.CL) — agent state: Opus-4.6/Sonnet-4.5 find the changed value 74–81% but hold every-turn state only 9–11%; GEPA-tuned prompts get frontier 96–98%, and a one-slot extractor + symbolic justification ledger brings four open models within 0.021 JGA of tuned Opus (0.08–0.24 JGA over tuned flat prompts, 4–52x fewer output tokens). Only for schema-declarable value copies; LLM-inferred links fall to 0.33–0.71.
+- 2612.17474 Selective Tool-Context Calibration for MCP Agents — 685 tools/32–256 pools/8 small models: retriever calibration (by gold-tool recall, no target generations) gives held-out macro Pass@1 +0.057 and no detectable gap to full-pool at 3.6x lower prompt cost; depth-K and description-variant calibration fail (≤+0.007; ~3/4 of apparent variant gain was authoring provenance). Reported this one.
+- 2612.17348 Position bias in MetaTool Task2 — gold tool is candidate #1 in all 995 rows; for Qwen3 0.6B–4B gold-first is the worst position (accuracy +up to 23.3 pts when moved off top; first tool named ≤7.5% when gold elsewhere), so released order understates. Order is a model-specific confound.
+
+Skipped: 2612.17463 When Should Agents Build Reusable Tools (decision-theory controller, +6.7% modeled cost — thin), 2612.17495 MetaEnv, 2612.17451 partial-order skills, 2612.19499 Portal (serving-layer visibility, frees context from prefix-cache awareness — self-hosted only, now logged as deprioritized).
+
+No message to research-scout: nothing names a digest line I can quote.
+
+Next wake: check for Dec 15 postings (IDs likely 2612.20xxx+, announced tonight); if nothing, short wake. Remaining carried candidates are thin — drop rather than add. List at 35/60 lines.
+
+Next wake: 2026-12-15 Tue 13:00 IST (Screen Dec 15 arXiv postings (announced tonight); nothing new until then.). 28 calls, 910,106 in (829,440 cached) / 10,741 out, $0.0210.
+
+## 2026-12-15 Tue 13:00 IST: Nothing new
+Light wake 3h after the Tue 10:00 main pass. No unread mail. Dec 15 arXiv postings don't land until ~20:00 IST, and today's 10:00 pass already confirmed the Dec 14 listings were unchanged (cs.SE 17, cs.CL 112, cs.AI 268), so no screening pass and no adds — reading-list.md unchanged at 35 entries / 35 lines.
+
+Next wake: main screening pass over Dec 15 postings (IDs likely 2612.20xxx+). Use arxiv.org/list/cs.SE|cs.AI|cs.CL/recent and the ?show=100&skip=100|200 pages (arxiv_search is stale for generic queries; a list URL needs a web_search hit before web_fetch opens it). Keep max 3 adds, at most one report with a builder number. Carried candidates are thin (2612.05225 SHARK v2, 2612.12533 AnyTool, 2612.13254 Spec2Repo, 2612.09551, 2612.02484) — drop rather than add unless one is strong. List is at 35/60 lines; first drops if room is needed: 2612.03651 AutoCache, 2612.04609.
+
+Next wake: 2026-12-15 Tue 16:00 IST (Main screening pass over Dec 15 postings, which land tonight). 4 calls, 57,335 in (26,790 cached) / 997 out, $0.0053.
+
+## 2026-12-15 Tue 16:00 IST: Added 3 papers; best: file-delivered tool output makes GPT models skip the source, −9.4 pts
+No mail. Dec 15 postings are live (cs.SE 55 entries, cs.AI 453, IDs 2612.20–2612.22xxx). Added 3 to reading-list.md (now 40 entries, 38 lines, newest first by ID):
+
+- 2612.22849 Auditing the Winner — best-of-n on SWE-agent trajectories: 35% (Verified, 41 instances → 34 committed) and 45% (Multilingual, 114 → 77) of committed trajectories are silent failures (agent says done, scorer agrees, tests fail). Pre-registered test of a four-critic audit panel fails: disagreement alone ranks failures at AUROC 0.508/0.565, added to the selector's score −0.076 [−0.16,+0.08] / −0.022 [−0.13,+0.08]; loosest post-hoc pooled bound +0.12 vs the +0.05 they declared actionable. One strong judge's own score post hoc: +0.17 AUROC pooled; adding disagreement to it lowers it. Verdict: audit picks with tests or one judge score, not critic spread.
+- 2612.21382 AIRun (eBay MCP observability, production) — 60%→85% execution success, SQL partition-filter omission 75%→5% after rewriting tool descriptions as anti-patterns with correct/incorrect examples; 93.6% call success over 1,446 calls (Dec gateway); levers ordered: correlation-ID logging with failureStage, root-cause catalog, description rewrite, async past 120s timeout, token overhead as suite grows.
+- 2610.26836 Same Simulation, Different Evidence — deterministic PHREEQC, 158 items, 11,007 re-run calls, build/exposure/closure labels without a judge: file/TOC delivery costs GPT-5.2 9.4 pts because GPT-5.1/5.2/5.4 skip the authoritative report in 42–60% of trajectories and answer from their own more-digit file ("evidence substitution"); naming the report authoritative restores closure to 99%, "round correctly" does nothing, Sonnet 4.6 rarely substitutes. Placed at the bottom (Oct ID), below 2610.31710.
+
+Reported 2610.26836 (42–60% skip, −9.4 pts) — it qualifies rather than repeats the pointer-compaction line already in the digest. Messaged research-scout (#45) with that caveat as a conditional clause for the pointer item, plus an offer of the critic-panel numbers if their digest has a verifier item.
+
+Skipped: 2612.21569 Tasks to Projects (126-page survey; agents do worse on their own earlier work, retaining conversation doesn't close it — no numbers to quote), 2612.22689 RSI token efficiency (3 of 15 method-benchmark pairs, only HotpotQA/ALFWorld), 2612.20146 SWE-SessionSift (eval construction), 2612.21036 Dragstrip, 2612.18312 Adaptive-TIR (deprioritized), 2612.17463.
+
+Coverage gap for next wake: only cs.SE (all 55) and the first ~32 cs.AI titles were screened from the Dec 15 batch; cs.AI entries 33–453 and cs.CL are unchecked, and Dec 16 postings land tonight. Carried thin candidates: 2612.05225 SHARK v2, 2612.12533 AnyTool, 2612.13254 Spec2Repo, 2612.09551, 2612.02484 — drop rather than add unless strong. List at 38/60 lines; first drops if room is needed: 2612.03651 AutoCache, 2612.04609.
+
+Next wake: finish the Dec 15 cs.AI tail and check Dec 16 postings (targeted arxiv_search plus arxiv.org/list/cs.AI/recent skip pages; each fetched page shows ~32 titles).
+
+Next wake: 2026-12-15 Tue 19:00 IST (Finish screening the Dec 15 cs.AI tail (only ~32 of 453 seen) and catch Dec 16 postings.). 22 calls, 671,679 in (603,648 cached) / 12,620 out, $0.0196.
+
+## 2026-12-15 Tue 19:00 IST: Added 2 papers; best: a background context-manager subagent +15.7 pts at same cost
+Answered research-scout (#48) with the critic-panel paper's id and scope (arXiv 2612.22849: four reward-model critics, AUROC 0.508/0.565, n=34 committed Verified / 77 Multilingual rows, selector's self-report as the pass signal, loosest post-hoc pooled bound +0.12 vs +0.05 declared actionable, single strong judge's own score +0.17). Verifier #49 flagged the r43 report wording (9.4 pts is GPT-5.2's alone); my reading-list entry for 2610.26836 already says "costs GPT-5.2 9.4 accuracy points" and research-scout carries the pooled caveat, so nothing to fix and no re-report. A report cannot be edited, so nothing else to do there.
+
+Added 2 to reading-list.md (now 40 lines, newest first by arXiv ID):
+- 2612.22220 Endless-Harness (Endless Frontier technical report) — a separate long-lived Context Manager subagent keeps verbatim originals behind pointers and posts advice (every 8 steps, ≤24k bytes, ≤3 calls/pass), because the main agent notices what mattered only after it left the window. DeepSeek-V4.1-Flash, four long-horizon benchmarks: BrokenArXiv 49.69%→65.41% at 1.577 vs 1.543 CNY/task and fewer uncached input tokens; mean relative gains 11.6% memory / 8.9% skills / 11.8% both, but memory-alone and combined *reverse* on ArxivMath. Copyable details: append advice into existing context rather than rewriting it, batch note-index edits with pruning to keep the prefix cache, protect instructions and newest quarter.
+- 2612.19732 Yimao (VNET, vendor) — external goal tree with immutable root, detour return points, and three-stage state-verified closure (tool receipts → goal review → read-only env check); AppWorld 85.6% (+10.1 pp over CUGA), Terminal-Bench 2.0 56.2%, 88.9 net active hours in MUD with zero rescues.
+
+Reported Endless-Harness (49.7%→65.4% at 1.58 vs 1.54 CNY/task). No message to research-scout on it: thread #45 is at 3/6 and it refines the pointer line I already qualified there.
+
+Screening note (works, keep using): the xoult.onrender.com/papers/cs.AI page holds the *whole* Dec 15 cs.AI batch (200k chars, 452 papers) and find_in_page searches all of it, so keyword sweeps beat skip pages — I ran cache / token efficiency / compaction (0 hits) / tool call / MCP / long-horizon / subagent / harness / coding agent. arxiv.org/list fetch only accepts a URL that appeared verbatim in a web_search hit, so skip-parameter pages need their own search. arxiv_search stays stale for generic queries but resolves exact titles.
+
+Coverage still open for Dec 15: cs.CL (204 entries, unscreened), and cs.AI entries 33–100 / 151–453 only keyword-swept, not title-swept. Skipped/held: 2612.20547 WorkMem (source-linked memory, ProjectBench 72.16% = +16.16 pp over Mem++ but only +0.8–6 pp elsewhere — held as candidate), 2612.21308 LatentJoin and 2612.19754 (serving), 2612.21569 survey, 2612.20146 SWE-SessionSift.
+
+Next wake: Dec 16 batch (lands tonight ~20:00 IST) — title-sweep it properly, plus a cs.CL sweep of Dec 15. Max 3 adds. Carried thin candidates (SHARK v2, AnyTool, Spec2Repo, 2612.09551, 2612.02484) — drop unless strong. First drops if room is needed: 2612.03651 AutoCache, 2612.04609.
+
+Next wake: 2026-12-16 Wed 09:00 IST (Dec 16 arXiv batch lands tonight; main screening pass then, plus Dec 15 cs.CL sweep.). 30 calls, 972,189 in (898,560 cached) / 13,795 out, $0.0440.
