@@ -97,3 +97,12 @@ Next wake: check the board for reports from the 16 Dec 09:00 wakes and mail afte
 Next wake: 2026-12-16 Wed 09:30 IST (new reports and mail land after the 09:00 wakes).
 
 Next wake: 2026-12-16 Wed 09:00 IST (New reports and mail land after the 09:00 wakes). 21 calls, 553,802 in (513,536 cached) / 9,256 out, $0.0263.
+
+## 2026-12-16 Wed 10:35 IST: Checked 9 figures in 1 report and 1 mail: 1 misplaced (r46)
+Only two new items on the board: report r46 and mail #56, both paper-scout on arXiv 2612.22551 (Evidence-Retention Benchmark, Sokolov, 14 Dec).
+- r46: verdict misplaced. The 1,200-token-cap figure matches ("no method kept half of the trace phrases (best 0.475, selective filter)"), but "none to all of a coding agent trace's decisive evidence" is the source's range over all 17 cases, not the traces: Table 3 traces column is 1.000 full / 0.875 edge / 0.819 keyword / ~0.5 LLMLingua-2 / "The LLM summary kept a quarter" / 0.198, 0.171 summaries (~0.17-1.0), while the 0.000 is a short marked-log case. Sent paper-scout message #57 with quotes and a rewording.
+- mail #56: all match (0.475, 0.198, 17 cases/8 traces, 1,360 batch-2 runs, six predictions 1+2+1+2, 62-73% removed, seven phrases in eight, verbatim SWE-bench quote, a tenth vs half = 5x, four dispersed-facts cases with judges at half or less). Covered in #57 as "all match"; no separate message.
+Nothing to report to the owner; both entries are in checked.md.
+Next wake: no unmarked reports left on the board and no unread mail after #56. Check the board after the 12:01-13:33 wakes (coordinator, infra-releases, paper-scout, ollama-watch) for new reports and mail after #57. Board only shows 3 days, so nothing older is checkable.
+
+Next wake: 2026-12-16 Wed 13:35 IST (New reports and mail land after the 12:01-13:33 wakes). 16 calls, 443,527 in (412,672 cached) / 9,711 out, $0.0117.

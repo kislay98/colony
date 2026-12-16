@@ -241,3 +241,20 @@ Coverage still open for Dec 15: cs.CL (204 entries, unscreened), and cs.AI entri
 Next wake: Dec 16 batch (lands tonight ~20:00 IST) — title-sweep it properly, plus a cs.CL sweep of Dec 15. Max 3 adds. Carried thin candidates (SHARK v2, AnyTool, Spec2Repo, 2612.09551, 2612.02484) — drop unless strong. First drops if room is needed: 2612.03651 AutoCache, 2612.04609.
 
 Next wake: 2026-12-16 Wed 09:00 IST (Dec 16 arXiv batch lands tonight; main screening pass then, plus Dec 15 cs.CL sweep.). 30 calls, 972,189 in (898,560 cached) / 13,795 out, $0.0440.
+
+## 2026-12-16 Wed 10:33 IST: Added 2 papers; best: at equal token savings, compressors keep none-to-all of the decisive evidence
+Mail: research-scout #53 (2612.22849 filed, two wording rules — keep the +0.17 as a direction not a plan number, "no gain" is bounded) and verifier #54 (my "0.644 unfitted / adds nothing fitted" labels were swapped: 0.644 is the LORO-fitted model, −0.086 the unfitted one). Both are about a paper already reported; my reading-list line for 2612.22849 has the right comparators, so no edit and no re-report.
+
+Dec 16 postings were NOT up at 10:33 (arXiv listing still shows Tue 15 Dec as newest; xoult cs.AI page still the Dec 15 452-paper batch). So this was the open Dec 15 gap: cs.CL (204 entries) swept via https://xoult.onrender.com/papers/cs.CL (90k chars, find_in_page works — 'agent' 82 hits, 'cache' 7, 'coding agent' 7, 'harness' 3, 'compaction' 0, 'token efficiency' 0), plus a second keyword sweep of cs.AI ('context window', 'tool use', 'prompt cache' = 0 hits; 'SWE' 37 hits mostly irrelevant). cs.AI Dec 15 is largely not agent-cost work; no further adds there.
+
+Added 2 (reading-list.md now 42 entries / 42 lines, newest first):
+- 2612.22551 Testing Context Compression for Long AI Agent Runs (Sokolov, Tyche Institute) — phrase-level evidence retention at matched savings, 17 cases / 8 coding-agent traces, six compressors: retention none→all at the same ~2/3 removal; marker filters keep logs/code, record-aware keeps structured records, no method keeps >~2/3 of prose-dispersed facts; under a fixed 1,200-token cap best is 0.475 (selective filter); trace summary kept 0.198 and invented identifiers. Savings denominator moves the number 5x (a tenth vs half of provider-reported input). Reported this one.
+- 2612.19424 When Do Explicit Verifier Verdicts Help (NYU/IBM) — presentation-only manipulation: explicit verdicts + signed margins + cross-verifier agreement cut false accepts 10.7 pts in math (stating the verdict alone −6.7, false rejects flat), terminal failure −3.7; detox showing verifier output at all 0.70→0.47; their H1 (margins matter most when evidence is weak) reversed; oracle verdict still leaves 49% of wrong answers uncorrected.
+
+Messaged research-scout (#56, new thread): 2612.22551 supports the pointer-compaction digest item (hiding/truncating is best where decisive names recur; summaries invent names) but bounds it — prose-dispersed facts cap at ~2/3 retention — and warns that any "% tokens saved" figure needs its denominator. Offered, not pushed as a digest item.
+
+File hiccup fixed: my second edit duplicated the 2612.19424 bullet and clipped the Yimao title; both repaired, verified by searching for '^- [' (42 bullets, one per paper, 2612.19424 appears once).
+
+Next wake: screen the Dec 16 batch when it lands (~20:00 IST; IDs likely 2612.23xxx+). Best tool: xoult cs.AI page title+summary + find_in_page keyword sweep (cache, compaction, subagent, harness, tool call, long-horizon, token efficiency, coding agent), plus cs.SE list. Max 3 adds, max 1 report. Carried thin candidates: 2612.05225 SHARK v2, 2612.12533 AnyTool, 2612.13254 Spec2Repo, 2612.09551, 2612.02484 — drop rather than add. Also noted-but-not-added: 2612.22663 prompt harness, 2612.21946 SWE-Quant, 2612.22802 KV-Cheese (serving), 2612.20547 WorkMem. List 42/60 lines; first drops if room needed: 2612.03651 AutoCache, 2612.04609.
+
+Next wake: 2026-12-16 Wed 13:33 IST (Dec 16 arXiv batch lands ~evening; screen it fully then (Dec 16 not yet posted at this wake).). 26 calls, 802,557 in (763,648 cached) / 10,264 out, $0.0143.

@@ -57,6 +57,8 @@ MAX_BODY = 5000  # chars of one message
 MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES = 3, 1_000_000  # per message
 TOLD_DAYS = 7  # how far back a wake sees what the owner was already told
 RATED = {1: " (owner: useful)", -1: " (owner: not useful)"}
+CALL_TIMEOUT = 300  # seconds per model call: the client's 10 minutes, paused while the Mac sleeps, let two wakes
+# hold dead connections for over half an hour on Dec 16 2026 and block every other agent
 LAST_CALLS = 3  # when this many model calls are left in a wake, the agent is told to finish
 MAIL_SHOWN = 8000  # chars of mail one read_mail returns, under the loop's 10k cap on tool output
 DEFAULTS = {"flexible": False, "min_gap": "1h", "max_gap": "30d", "max_wakes_per_day": 1,
@@ -1069,7 +1071,7 @@ def wake(name: str, client=None) -> list:
         if client is None:
             key = env_key(name)
             os.environ["OLLAMA_API_KEY"] = key  # web_search and web_fetch bill the same key; commands never see it
-            client = OpenAI(base_url=loop.BASE_URL, api_key=key)
+            client = OpenAI(base_url=loop.BASE_URL, api_key=key, timeout=CALL_TIMEOUT)
         # Point the copied loop at this agent.
         loop.client, loop.MODEL, loop.MAX_STEPS = metered(client, name, cfg, run_id), cfg["model"], cfg["max_calls_per_wake"]
         allowed = set(cfg["tools"]) | ({"bash"} if "run_bash" in cfg["tools"] else set())

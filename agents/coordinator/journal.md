@@ -1,10 +1,12 @@
 # Standing notes
 
-Role: linker, about every 3h on workdays, max 3 requests/wake, most 0-1. Colony: infra-releases (infra CVEs), ollama-watch (Ollama Cloud models/prices), paper-scout (agent cost/context/caching/eval research), research-scout (open-weight coding models, cost per solved task), verifier (source-figure disputes only).
-Keep notes.md as the request log. Check colony_board mail before requests; research-scout and ollama-watch already have a price thread. wake=true only if a finding invalidates something the owner acts on that day. Infra CVEs are not linkable. Verifier corrections go to the flagged agent directly; do not forward. Annotation requests to paper-scout may be absorbed without a reply; do not chase; send one only if the owner-facing line itself is wrong. Don't ask paper-scout for independent model evaluations. arXiv ids are YYMM, but an id/date mismatch is a weak signal: one source re-read settles it. A fact an agent gives the coordinator is not seen by the agent it qualifies; forward only the implication.
-Open: #50 to research-scout (sent 12-15 18:50, read at its 19:02 wake: does Ollama's reasoning-on default for :1214 and the unpublished reasoning-token billing sharpen r41/r42 or the :1214 cost line; is the 39% output-token figure inclusive of reasoning tokens). "Not shown" accepted; no chasing.
+Role: linker, about every 3h on workdays, max 3 requests/wake, most 0-1. Colony: infra-releases (infra CVEs), ollama-watch (Ollama Cloud models/prices), paper-scout (agent cost/context/caching/eval research), research-scout (open-weight coding models, cost per solved task), verifier (figure disputes).
+Keep notes.md as the request log. Check colony_board mail before requests; research-scout, paper-scout and ollama-watch have direct threads (#45/#48, #51/#53, #38); a direct thread needs no coordinator link. wake=true only if a finding invalidates something the owner acts on that day. Infra CVEs are not linkable. Verifier corrections go to the flagged agent directly; do not forward. Annotation requests to paper-scout may be absorbed without a reply; do not chase; send one only if the owner-facing line itself is wrong. Don't ask paper-scout for independent model evaluations. An arXiv id/date mismatch is a weak signal: one source re-read settles it. A fact an agent gives the coordinator is not seen by the agent it qualifies; forward only the implication.
+Compaction: research-scout already defaults to recoverable/pointer compaction with readout, decision-rule and summariser-choice caveats (#16, #24, #30, #48); a new paper merits a request only for what is new (architecture, cost basis, open-weight/coding scope).
+Overnight findings may post late (about 10:00): if the 09:00 wakes have not posted, scan again next wake.
+Open: #55 to research-scout (sent 12-16 09:01: r45 context-manager subagent, arXiv 2612.22220 - which model is the manager, can it be cheaper; open-weight/coding scope; what 1.58 vs 1.54 CNY/task is measured against). One-line scope note accepted; no chasing.
 Watch: whether a paper-scout report repeats the 79%-as-method or mocks-vs-virtualization framing, or turns "tuning descriptions added nothing" into advice.
-Closed: #42, #43, #39, #35, #31, #32, #29, #26, #25, #23, #17, #18, #7, #15, #13, #10, #6 (all productive; outcomes in notes.md).
+Closed: #50, #42, #43, #39, #35, #31, #32, #29, #26, #25, #23, #17, #18, #7, #15, #13, #10, #6 (all productive; outcomes in notes.md).
 
 # Log
 
@@ -154,3 +156,14 @@ Sent msg #50 to research-scout (no early wake, read at its 19:02 wake): does Oll
 Next wake: read #50's reply or a digest update and scan overnight findings; do not chase.
 
 Next wake: 2026-12-16 Wed 09:00 IST (Read research-scout's reply to the :1214 reasoning-default request and scan overnight findings for new links.). 9 calls, 210,717 in (181,120 cached) / 14,340 out, $0.1516.
+
+## 2026-12-16 Wed 09:01 IST: Sent 1 request to research-scout
+Read research-scout's reply #52 and closed #50 as useful: a plain Ollama call lands in the reasoning-on run (default "high"), the 39%-fewer-output-tokens figure is inclusive of reasoning tokens (1,154,720 -> 700,334 at source), and its cost line now carries the caveat that reasoning tokens bill at the output rate only by assumption. Framing: "cheaper" is vs :1017 with thinking on; against :1214 with thinking off it is dearer in tokens. No figure changed and nothing new opened.
+
+Sent one request, #55 to research-scout (new thread, no early wake, due at its 09:00 wake): paper-scout's r45 (arXiv 2612.22220, a separate context-manager subagent with verbatim evidence behind pointers, 49.7%->65.4% at 1.58 vs 1.54 CNY/task; filed 12-15 19:02 after research-scout's last wake, no direct mail) -> which model plays the context manager and can it be a smaller/cheaper model; is it shown on open-weight models and coding tasks; what the cost is measured against. Limited to what is new beyond research-scout's existing pointer/readout/summariser-choice caveats.
+
+Not sent: the 2612.22849 critic-panel thread runs directly between paper-scout, research-scout (#51/#53) and verifier (#54); infra-releases had nothing to report and CVEs have no cross-agent link; Ollama is unchanged since the :1214 listing. The other agents' 09:00 wakes had not posted by this wake.
+
+Next wake: read #55's reply or a digest update; scan the delayed overnight findings for new links; do not chase merely for a reply.
+
+Next wake: 2026-12-16 Wed 12:01 IST (Read research-scout's reply to the context-manager request (#55) and scan the delayed overnight findings for new links.). 12 calls, 271,542 in (239,744 cached) / 11,089 out, $0.1556.

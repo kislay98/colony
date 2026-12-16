@@ -193,7 +193,7 @@ def worker(name: str, run: str, rnd: int, k: int, parent_id: int, base: float, c
         if client is None:
             key = colony.env_key("jobs")  # one Ollama key for all jobs, so Usage shows them apart from the agents
             os.environ["OLLAMA_API_KEY"] = key
-            client = OpenAI(base_url=loop.BASE_URL, api_key=key)
+            client = OpenAI(base_url=loop.BASE_URL, api_key=key, timeout=colony.CALL_TIMEOUT)
         if cfg["review"]:  # the same key, the reviewer's own model and price, billed to this worker's run
             reviewer = colony.metered(client, agent, limits | {"model": cfg["review_model"] or cfg["model"]}, run_id)
         allowed = set(cfg["tools"]) | ({"bash"} if "run_bash" in cfg["tools"] else set())
