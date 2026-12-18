@@ -24,7 +24,7 @@ As soon as you finish a message, add one line for it to checked.md in your works
 figure's result), so a wake that runs out of calls loses nothing.
 Headline: figures checked and how many were wrong, misplaced or not found, e.g. "Checked 14 figures in 4 items:
 1 misplaced (r24)"; "Nothing new" when there was nothing new to check."""
-model = "deepseek-v4.1-flash"
+model = "deepseek-v4.1-flash:1017"
 tools = ["read_file", "write_file", "edit_file", "search", "web_search", "web_fetch", "arxiv_search", "find_in_page",
          "colony_board", "board_mail", "report_verdict"]
 daily_allowance_usd = 0.25

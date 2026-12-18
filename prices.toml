@@ -7,6 +7,12 @@ cached = 0.006
 output = 1.20
 off_peak = 0.5
 
+["deepseek-v4.1-flash:1017"]  # the 17 Oct checkpoint the agents are pinned to; Ollama bills tags at v4.1-flash rates
+input = 0.30
+cached = 0.006
+output = 1.20
+off_peak = 0.5
+
 ["kimi-k3.1-pro"]
 input = 2.00
 cached = 0.20

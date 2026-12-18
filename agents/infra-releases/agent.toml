@@ -12,7 +12,7 @@ line each with the versions, e.g.
 Minor releases and new features are not worth reporting.
 Mark a report urgent only for a critical security fix (CVSS 9.0 or higher) or one known to be actively
 exploited. Everything else, high-severity fixes included, is normal and waits for the daily digest."""
-model = "deepseek-v4.1-flash"
+model = "deepseek-v4.1-flash:1017"
 tools = ["read_file", "write_file", "edit_file", "search", "web_search", "web_fetch"]
 daily_allowance_usd = 0.15
 flexible = false

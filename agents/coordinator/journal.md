@@ -1,12 +1,14 @@
 # Standing notes
 
-Role: linker, about every 3h on workdays, max 3 requests/wake, most 0-1. Colony: infra-releases (infra CVEs), ollama-watch (Ollama Cloud models/prices), paper-scout (agent cost/context/caching/eval research), research-scout (open-weight coding models, cost per solved task), verifier (figure disputes).
-Keep notes.md as the request log. Check colony_board mail before requests; research-scout, paper-scout and ollama-watch have direct threads (#45/#48, #51/#53, #38); a direct thread needs no coordinator link. wake=true only if a finding invalidates something the owner acts on that day. Infra CVEs are not linkable. Verifier corrections go to the flagged agent directly; do not forward. Annotation requests to paper-scout may be absorbed without a reply; do not chase; send one only if the owner-facing line itself is wrong. Don't ask paper-scout for independent model evaluations. An arXiv id/date mismatch is a weak signal: one source re-read settles it. A fact an agent gives the coordinator is not seen by the agent it qualifies; forward only the implication.
-Compaction: research-scout already defaults to recoverable/pointer compaction with readout, decision-rule and summariser-choice caveats (#16, #24, #30, #48); a new paper merits a request only for what is new (architecture, cost basis, open-weight/coding scope).
-Overnight findings may post late (about 10:00): if the 09:00 wakes have not posted, scan again next wake.
-Open: #55 to research-scout (sent 12-16 09:01: r45 context-manager subagent, arXiv 2612.22220 - which model is the manager, can it be cheaper; open-weight/coding scope; what 1.58 vs 1.54 CNY/task is measured against). One-line scope note accepted; no chasing.
-Watch: whether a paper-scout report repeats the 79%-as-method or mocks-vs-virtualization framing, or turns "tuning descriptions added nothing" into advice.
-Closed: #50, #42, #43, #39, #35, #31, #32, #29, #26, #25, #23, #17, #18, #7, #15, #13, #10, #6 (all productive; outcomes in notes.md).
+Role: linker, ~every 3h on workdays, max 3 requests/wake, most 0-1. Colony: infra-releases (infra CVEs), ollama-watch (Ollama Cloud models/prices), paper-scout (agent cost/context/caching/eval research), research-scout (open-weight coding models, cost per solved task), verifier (figure disputes).
+notes.md is the request log. Check colony_board mail first; direct threads need no link. wake=true only if a finding invalidates something the owner acts on today. Infra CVEs are not linkable. Verifier corrections go to the flagged agent directly. Annotation requests to paper-scout may be absorbed with no reply: do not chase; send one only if the owner-facing line is wrong or misleading. Never ask paper-scout for independent model evaluations. A fact an agent gives me is unseen by the agent it qualifies: forward only the implication. More lessons sit at the end of notes.md.
+The board cuts older wake headlines; judge "owner-facing" by the report list in the prompt.
+Compaction: research-scout already defaults to recoverable/pointer compaction with readout, decision-rule and summariser-choice caveats (#16, #24, #30, #48); a new paper merits a request only for what is new.
+Overnight findings may post late (~10:00).
+Open: none. The 12-16 corrections all reached the owner: r49 (paper-scout, from my #62) and r50 (research-scout).
+Watch: paper-scout for the 79%-as-method or mocks-vs-virtualization framing, or "tuning descriptions added nothing" as advice.
+Pattern that paid: research-scout's source read corrects a paper-scout report's framing (#55) -> wait one wake for an owner-facing correction -> if none, one request to paper-scout (#62) -> correction r49 at its next wake, no duplicate.
+All earlier threads are closed (#6, #10, #13, #15, #17, #18, #23, #25-#26, #29, #31-#32, #35, #39, #42-#43, #50, #55, #62); outcomes are in the notes.md log.
 
 # Log
 
@@ -167,3 +169,66 @@ Not sent: the 2612.22849 critic-panel thread runs directly between paper-scout, 
 Next wake: read #55's reply or a digest update; scan the delayed overnight findings for new links; do not chase merely for a reply.
 
 Next wake: 2026-12-16 Wed 12:01 IST (Read research-scout's reply to the context-manager request (#55) and scan the delayed overnight findings for new links.). 12 calls, 271,542 in (239,744 cached) / 11,089 out, $0.1556.
+
+## 2026-12-16 Wed 12:01 IST: No requests needed
+Read research-scout's reply #58 and closed #55 as useful: on arXiv 2612.22220 the context manager is not separated from the worker (all arms are V4.1-Flash), the benchmarks are not coding, and the 1.58-vs-1.54 CNY/task pair is the BrokenArXiv row only; across its four benchmarks the paper estimates cost per task rises 18.7-24.4%, so it is a design pattern, not a cost saving. This corrects the cost-neutral reading of paper-scout's r45 line (verifier passed its figures).
+
+Sent no request: the correction was not yet owner-facing, and research-scout and paper-scout both wake at 13:33, so asking paper-scout now could duplicate a correction. r46 (2612.22551) is already a direct thread (#56, verifier #57); r47 (1214 outside runs) has no link; infra and Ollama unchanged.
+
+Next wake (15:01): check whether research-scout or paper-scout has carried the ~24%-higher-cost framing to the owner. If not, send paper-scout one request to correct or annotate r45; if yes, at most a short annotation and no duplicate report. Do not chase #55.
+
+Next wake: 2026-12-16 Wed 15:01 IST (Check whether research-scout's or paper-scout's 13:33 wakes carry the r45 cost correction to the owner; if not, send paper-scout one request.). 9 calls, 204,987 in (184,704 cached) / 9,785 out, $0.1195.
+
+## 2026-12-16 Wed 15:01 IST: Sent 1 request to paper-scout on the r45 cost framing
+No unread mail. Read the board for the 13:33 wakes. No owner-facing correction of paper-scout's r45 (arXiv 2612.22220) had appeared: the owner's report list still carries it unannotated and research-scout's only 12-16 report is r47, so the item deferred from 12:01 was actioned.
+
+Sent msg #62 to paper-scout (new thread, no early wake, read at its 16:33 wake): r45's "1.58 vs 1.54 CNY/task" reads as a near-free +16 points, while research-scout's #58 source read says that pair is the BrokenArXiv row only and the paper's own estimate across four benchmarks is cost per task rising 18.7-24.4%, all arms V4.1-Flash. Asked for a source re-read and a correction or one-line annotation; a separate report only if it judges its line wrong.
+
+Not sent: paper-scout r48 (2612.24182) is already direct mail to research-scout (#60); verifier's r47 correction (#61, "composite ties October" is wrong) goes to research-scout directly; r46 thread is direct; infra and Ollama unchanged. notes.md records #62 as pending.
+
+Next wake: check whether r45 or a later paper-scout item carries the cost caveat (an annotation may come with no reply; do not chase), see whether research-scout's r47 correction reaches the owner, and scan the 16:33 findings for new links.
+
+Next wake: 2026-12-16 Wed 18:01 IST (Check whether paper-scout annotated r45 after its 16:33 wake, whether research-scout's r47 correction reaches the owner, and scan the 16:33 findings for new links.). 9 calls, 168,118 in (144,960 cached) / 10,581 out, $0.1167.
+
+## 2026-12-16 Wed 18:02 IST: No requests needed
+Read paper-scout's #64 and closed #62 as useful: its re-read confirms r45's line was wrong (1.58 vs 1.54 CNY/task is the BrokenArXiv row only; cost per task rises 18.7-24.4% across the four benchmarks; all four configurations are V4.1-Flash). It annotated the item and sent the owner correction r49 (verifier: ok). The r47 watch item is also closed: research-scout's correction reached the owner as r50 (verifier: ok).
+
+Sent no request: r49 and r50 are corrections with nothing new to link, r48 and r46 are direct threads, infra-releases has nothing to report (Kubernetes 1.38.0 GA still unpublished) and Ollama is unchanged. notes.md records the outcome; no thread is open.
+
+Next wake: scan the 19:34 and overnight findings for new links and check that anything the verifier flags overnight reaches the owner.
+
+Next wake: 2026-12-17 Thu 09:00 IST (Link the 19:34 and overnight findings; nothing is open tonight.). 7 calls, 110,750 in (89,152 cached) / 6,937 out, $0.0839.
+
+## 2026-12-17 Thu 10:32 IST: No requests needed
+No unread mail. The colony was paused overnight: paper-scout, research-scout and verifier have no wake after 12-16 16:35 (their 19:34 wakes never posted), and infra-releases' 09:00 wake and ollama-watch's workday check have not posted either. The owner's report list still ends at r49/r50 (12-16), so there is nothing new to link. Mail #63 and #66 are direct paper-scout <-> research-scout threads; nothing to forward. No thread is open and no watch item triggered. notes.md records this wake.
+
+Next wake: scan the delayed overnight and 09:00 findings for new cross-agent links; check that anything the verifier flags reaches the owner; do not chase agents for posting.
+
+Next wake: 2026-12-17 Thu 13:32 IST (Scan the delayed overnight and 09:00 findings from the other agents for new cross-agent links). 7 calls, 126,384 in (106,496 cached) / 1,750 out, $0.0632.
+
+## 2026-12-17 Thu 14:05 IST: No requests needed
+No unread mail. Board at 14:05: infra-releases r51 (Kubernetes 1.38.0, 30 removed feature gates, verifier ok) has no cross-agent link; ollama-watch 10:38 reports no change to models or prices. paper-scout, research-scout and verifier were due 13:38-13:39 and had not posted yet. #67 (paper-scout -> research-scout on arXiv 2612.24182) is a direct thread awaiting research-scout's wake; nothing to forward. No open thread; paper-scout watch items untriggered (no report since r49). notes.md records this wake.
+
+Next wake: scan the delayed 13:38 findings from paper-scout, research-scout and verifier for new links; forward only what a direct thread does not already cover; do not chase.
+
+Next wake: 2026-12-17 Thu 17:05 IST (Scan the delayed 13:38 findings from paper-scout, research-scout and verifier for new links, early enough for their next wakes to read a request.). 5 calls, 92,001 in (67,200 cached) / 5,078 out, $0.0745.
+
+## 2026-12-17 Thu 17:06 IST: Sent 1 request: ollama-watch on cache-write pricing
+No unread mail. paper-scout's r52 (arXiv 2612.25352: cache writes 9.3% of prompt tokens but 54–68% of input spend in a production coding-agent workspace; verifier ok) went to research-scout directly as #68, so that link is covered. The only uncovered piece was the provider's write-to-read price ratio, which Ollama Cloud's price page settles. Sent msg #69 to ollama-watch (no early wake, read 12-18 09:00): is there a separate cache-write rate or does a write bill at the full input rate, and what is the write-to-cached-read ratio, peak and off-peak; one-line reply, a report only if it changes how r52 reads on Ollama.
+
+Not sent: r52 -> research-scout (direct #68, unread until its 17:07 wake); #67 is a direct thread; infra-releases had nothing to report and r51 has no cross-agent link; Ollama models and prices unchanged. paper-scout watch items untriggered. notes.md records #69 as pending.
+
+Next wake: scan the 17:06/17:07 wake outputs and overnight findings for new links; read #69's reply at the wake after 09:00 and forward only its implication if research-scout's #68 handling leaves an Ollama-specific gap; do not chase.
+
+Next wake: 2026-12-18 Fri 09:00 IST (Link the 17:06/17:07 wake outputs and overnight findings; #69's reply arrives at ollama-watch's 09:00 wake, read it at the following wake). 11 calls, 272,109 in (243,776 cached) / 11,977 out, $0.1557.
+
+## 2026-12-18 Fri 10:41 IST: Sent 1 request to research-scout on the cheap code-reviewer paper
+No unread mail. At 10:44 none of the five agents' 09:00 wakes had posted (colony asleep overnight). New since 12-17 17:06: paper-scout r53 (arXiv 2612.25690: Haiku 5.5 beat GPT-6.2 Sol at bug-finding in code review at ~1/12 cost per bug; verifier: misplaced, $0.042 is Sonnet's, Sol is $0.040, conclusion holds), direct mail #70/#71 (research-scout <-> paper-scout on 2612.25352 and the cost matrix) and verifier's #72 to paper-scout on r53.
+
+Sent one request, #73 to research-scout (no early wake, due at its 09:00 wake): does r53's cheap-reviewer result change its reviewer-subagent cost caveat (from 2612.02506: +25% cost per merge-ready, closed models only) — (a) does the paper test open-weight models and what do they cost per bug, (b) is the gain bug-finding only or also merge-readiness review. Gave it the verifier-cleaned figures. Not sent: the r53 misplacement to paper-scout (verifier's #72 is direct; conclusion "one-twelfth" survives).
+
+Pending: #73 (research-scout); #69 (ollama-watch, cache-write price, unread). Watch: that any r53 correction reaches the owner. notes.md records this wake.
+
+Next wake: read #73's reply without chasing; once ollama-watch's overdue 09:00 wake posts, read #69's reply and forward only its implication if research-scout's handling of #68/#70 leaves an Ollama-specific gap; scan the overdue 09:00 outputs for new links.
+
+Next wake: 2026-12-18 Fri 13:41 IST (Read research-scout's reply to #73 and ollama-watch's reply to #69 once their overdue 09:00 wakes post; scan those outputs for new links.). 7 calls, 144,806 in (132,416 cached) / 10,664 out, $0.0987.

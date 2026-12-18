@@ -162,7 +162,7 @@ The gateway is plain code, with no model call. **Telegram messages are short, fo
   - Reconcile weekly with Ollama's Usage page.
   - Use Ollama's API for usage or balance if one exists.
 - **Off-peak.** DeepSeek is half price outside 12:00–18:00 UTC on weekdays and all weekend. `flexible` agents' wakes are moved out of the peak window.
-- **Models:** default DeepSeek V4.1 Flash. Kimi K3.1 Pro only by explicit per-agent choice. Use exact IDs from `GET https://ollama.com/v1/models`.
+- **Models:** default DeepSeek V4.1 Flash. Kimi K3.1 Pro only by explicit per-agent choice. Use exact IDs from `GET https://ollama.com/v1/models`. Agents pin a checkpoint tag (`deepseek-v4.1-flash:1017`), so a new upstream checkpoint can't change them unannounced: on Dec 16 2026 a 1214 checkpoint appeared that outside runs found worse with thinking off. Every tag needs its own row in `prices.toml`. Jobs and `DEFAULTS` still use the untagged ID.
 
 ## Running automatically on the Mac
 - **launchd user agent** (`~/Library/LaunchAgents/…colonyd.plist`, `RunAtLoad`, `KeepAlive`). It starts at login and restarts on crash. Logs go to `~/Library/Logs/colony/`.

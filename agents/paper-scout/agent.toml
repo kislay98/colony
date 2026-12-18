@@ -12,7 +12,7 @@ the number that matters, e.g.
 Most wakes need no report.
 When a paper supports or contradicts an item in research-scout's digest, tell research-scout in one message.
 web_fetch shows only the start of a page: before you quote a figure from deeper in a paper, find it there with find_in_page."""
-model = "deepseek-v4.1-flash"
+model = "deepseek-v4.1-flash:1017"
 tools = ["read_file", "write_file", "edit_file", "search", "web_search", "web_fetch", "arxiv_search", "find_in_page"]
 daily_allowance_usd = 0.15
 flexible = false

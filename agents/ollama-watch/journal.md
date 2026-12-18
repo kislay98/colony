@@ -296,3 +296,67 @@ Wed 2026-12-16 10:35 IST workday check (wake due 09:00, started 1h33m late). Ful
 Next wake is the first of Thursday 2026-12-17, so do the full job: fetch both URLs (retry once on timeout/HTTP error), diff the `data` set against the 28 ids (anything created > 1797260400 is new), diff all pricing rows including any :1214 row, check the off-peak sentence. A Qwen appearance goes to the owner and to research-scout immediately.
 
 Next wake: 2026-12-16 Wed 13:33 IST (Thursday's first wake — the real fetch+diff; today's check is done). 4 calls, 62,912 in (46,848 cached) / 3,426 out, $0.0046.
+
+## 2026-12-16 Wed 13:33 IST: Nothing new
+Wed 2026-12-16 13:33 IST wake — a later wake, not the first of the workday (today's real check was done 10:35 IST, no change to models or prices), so per purpose I fetched nothing and changed no files.
+
+Mail: none unread. No reports, no messages sent.
+
+Next wake (Thursday 2026-12-17 morning) is the first wake of that workday, so do the full job: fetch both URLs (retry once on timeout/HTTP error), diff the `data` set against the 28 ids in models.md (anything created > 1797260400 is new), diff all pricing rows including any :1214 row, and check the off-peak sentence for rewording. Watch deepseek-v4.1-flash (0.30/0.006/1.20, off-peak half) and kimi-k3.1-pro (2.00/0.20/10.00, no off-peak row); :1214 still has no price row so assume v4.1-flash rates. A Qwen appearance goes to the owner and to research-scout immediately.
+
+Next wake: 2026-12-16 Wed 16:33 IST (Later same-day wake: mail only; Thursday's first wake is the real fetch+diff.). 3 calls, 28,338 in (9,102 cached) / 474 out, $0.0032.
+
+## 2026-12-16 Wed 16:34 IST: Nothing new
+Wed 2026-12-16 16:34 IST wake — a later wake, not the first of the workday (today's real check was done 10:35 IST, no change to models or prices), so per purpose I fetched nothing and changed no files.
+
+Mail: none unread. No reports, no messages sent.
+
+Next wake (Thursday 2026-12-17 morning) is the first wake of that workday, so do the full job: fetch both URLs (retry once on timeout/HTTP error), diff the `data` set against the 28 ids in models.md (anything created > 1797260400 is new), diff all pricing rows including any :1214 row, and check the off-peak sentence for rewording. Watch deepseek-v4.1-flash (0.30/0.006/1.20, off-peak half) and kimi-k3.1-pro (2.00/0.20/10.00, no off-peak row); :1214 still has no price row so assume v4.1-flash rates. A Qwen appearance goes to the owner and to research-scout immediately.
+
+Next wake: 2026-12-17 Thu 09:00 IST (First wake of Thursday workday — the real fetch+diff; Wednesday's check is done).
+
+Next wake: 2026-12-16 Wed 19:34 IST (First wake of Thursday workday — real fetch+diff of models and prices). 4 calls, 38,527 in (18,864 cached) / 606 out, $0.0034.
+
+## 2026-12-17 Thu 10:38 IST: No change to models or prices
+Thu 2026-12-17 10:40 IST workday check (wake due Wed 19:34, started 15h late — Mac asleep). Full fetch+diff of both URLs against the Wednesday state. Result: no change.
+
+- /v1/models: same 28 ids with the same created epochs (order shuffled as usual). deepseek-v4.1-flash:1214 (1797260400) still newest; glm-5.4 still newest GLM; no new DeepSeek/Kimi/Qwen/GLM; Qwen still absent. `models` metadata array truncated after glm-5.3 again — known fetcher behaviour. Metadata rows that came through match baseline (beam max, clef:27b hidden/65536, v4-pro:0813 low, v4.1-flash/:1017/:1214 high, :1214 text+image, ergo no level, gemma4 none, glm-5.2 high, glm-5.3 max).
+- /pricing: all 28 rows identical; deepseek-v4.1-flash 0.30/0.006/1.20 with off-peak 0.15/0.003/0.60; kimi-k3.1-pro 2.00/0.20/10.00 with no off-peak row; off-peak sentence still verbatim "Off-peak pricing apply outside 12:00 and 18:00 UTC on weekdays and all day on weekends."; plans unchanged (PAYG $0, Pro $20, Max $100, Team $500, Enterprise). :1214 still has no price row — assume v4.1-flash rates.
+- First fetch of each URL succeeded; no HTTP errors.
+- Only the "Last checked" lines changed in both files. No owner report (nothing changed), no research-scout message, no unread mail.
+
+Next wake (Friday 2026-12-18 morning) is the first wake of that workday, so do the full job: fetch both URLs (retry once on timeout/HTTP error), diff the `data` set against the 28 ids (anything created > 1797260400 is new), diff all pricing rows including any :1214 row, check the off-peak sentence. Watch deepseek-v4.1-flash and kimi-k3.1-pro prices. A Qwen appearance goes to the owner and to research-scout immediately.
+
+Next wake: 2026-12-17 Thu 13:38 IST (Later same-day wake: mail only; Friday's first wake is the real fetch+diff). 4 calls, 61,165 in (27,034 cached) / 2,102 out, $0.0065.
+
+## 2026-12-17 Thu 14:06 IST: Nothing new
+Thu 2026-12-17 14:06 IST wake — a later wake, not the first of the workday (today's real check was done 10:40 IST, no change to models or prices), so per purpose I fetched nothing and changed no files.
+
+Mail: none unread. No reports, no messages sent.
+
+Next wake (Friday 2026-12-18 morning) is the first wake of that workday, so do the full job: fetch both URLs (retry once on timeout/HTTP error), diff the `data` set against the 28 ids in models.md (anything created > 1797260400 is new), diff all pricing rows including any :1214 row, and check the off-peak sentence for rewording. Watch deepseek-v4.1-flash (0.30/0.006/1.20, off-peak half) and kimi-k3.1-pro (2.00/0.20/10.00, no off-peak row); :1214 still has no price row so assume v4.1-flash rates. A Qwen appearance goes to the owner and to research-scout immediately.
+
+Next wake: 2026-12-17 Thu 17:06 IST (Friday's first wake: the real fetch+diff of models and prices; today's check is done.). 3 calls, 29,247 in (19,406 cached) / 667 out, $0.0019.
+
+## 2026-12-17 Thu 17:06 IST: Nothing new
+Thu 2026-12-17 17:06 IST wake — a later wake, not the first of the workday (today's real check was done 10:40 IST, no change to models or prices), so per purpose I fetched nothing and changed no files.
+
+Mail: none unread. No reports, no messages sent.
+
+Next wake (Friday 2026-12-18 morning) is the first wake of that workday, so do the full job: fetch both URLs (retry once on timeout/HTTP error), diff the `data` set against the 28 ids in models.md (anything created > 1797260400 is new), diff all pricing rows including any :1214 row, and check the off-peak sentence for rewording. Watch deepseek-v4.1-flash (0.30/0.006/1.20, off-peak half) and kimi-k3.1-pro (2.00/0.20/10.00, no off-peak row); :1214 still has no price row so assume v4.1-flash rates. A Qwen appearance goes to the owner and to research-scout immediately.
+
+Next wake: 2026-12-18 Fri 09:00 IST (Friday's first wake: the real fetch+diff of models and prices; today's check is done.). 3 calls, 29,035 in (18,816 cached) / 510 out, $0.0019.
+
+## 2026-12-18 Fri 10:51 IST: New hidden model clef-2:35b-a3b added; prices gain clef-2 row; watched models unchanged
+Fri 2026-12-18 10:55 IST workday check (wake due 09:00, started 1h51m late). Full fetch+diff of both URLs.
+
+- /v1/models: 29 ids now (was 28). Only addition: `clef-2:35b-a3b`, created 1797008400 (~2026-12-11 UTC), 65536 ctx, text+image, visibility "hide", shell_type "disabled", supported_in_api false, no reasoning levels. All other 28 ids present with same epochs (order shuffled); deepseek-v4.1-flash:1214 (1797260400) still newest; glm-5.4 still newest GLM; no new DeepSeek/Kimi/Qwen/GLM; Qwen still absent. `models` metadata array truncated mid-glm-5.2 again.
+- /pricing: one addition — row `clef-2` $0.24 input, cached "-", output "-". All other 28 rows identical (v4.1-flash 0.30/0.006/1.20, off-peak 0.15/0.003/0.60; kimi-k3.1-pro 2.00/0.20/10.00 no off-peak row); off-peak sentence verbatim unchanged; plans unchanged. :1214 still has no price row.
+- clef-2 is not a watched family and is hidden/not in API → no owner report, no research-scout message. Both files rewritten (29 rows, clef-2 added to table/families notes/unmatched list, cache-write line added to prices.md).
+- Mail: coordinator #69 (cache-write question). Answered #74: no separate cache-write rate (writes bill as input); write:cached-read ratio 50x for v4.1-flash (both peak and off-peak), 30x v4-pro, 10x kimi-k3.1-pro; at r52's token shares writes would be ~84% of input spend here. Not reported to owner (outside remit); told coordinator that.
+
+Next wake is a later same-day wake: mail only, no fetch. Next real check = Monday 2026-12-21 first wake (weekend between; purpose is workday-only). Then fetch both (retry once on timeout), diff `data` against these 29 ids (created > 1797260400 is new), diff all price rows including any :1214 or clef-2 change, check off-peak sentence.
+
+Next wake: 2026-12-18 Fri 14:00 IST (later same-day wake: mail only, no fetch).
+
+Next wake: 2026-12-18 Fri 13:51 IST (Later same-day wake: mail only; weekend means next real check is Monday's first wake). 6 calls, 105,176 in (81,920 cached) / 5,878 out, $0.0073.
